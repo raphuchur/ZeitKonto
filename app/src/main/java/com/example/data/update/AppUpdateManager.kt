@@ -117,6 +117,18 @@ class AppUpdateManager(
 
         val LOCAL_FALLBACK_CHANGELOG: List<ReleaseChangelogEntry> = listOf(
             ReleaseChangelogEntry(
+                versionName = "2.0.0",
+                tagName = "v2.0.0",
+                title = "ZeitKonto v2.0.0",
+                publishedDateFormatted = "05.12.2026",
+                releaseNotes = """
+                    ### Hinzugefügt
+                    - **Laufende Stempeluhr-Benachrichtigung:** Zeigt Startzeit, nativ mitlaufende Stoppuhr und direkten *Ausstempeln*-Button in der Android-Statusleiste.
+                    - **Adaptives Homescreen-Widget:** Größenadaptives Widget (Kompakt, Mittel, Groß) mit laufender Zeit, Zusatzzeit-Guthaben sowie direktem Ein- und Ausstempeln – Einstempeln startet direkt am Homescreen, Ausstempeln öffnet den bekannten Abschluss-Dialog.
+                    - **Neustart-Resilienz:** Aktive Sitzungen stellen Benachrichtigung und Widget nach Neustart oder Update automatisch wieder her.
+                """.trimIndent()
+            ),
+            ReleaseChangelogEntry(
                 versionName = "1.4.1",
                 tagName = "v1.4.1",
                 title = "ZeitKonto v1.4.1",

@@ -21,7 +21,8 @@ Die jeweils neueste APK-Version steht auf der **[GitHub-Release-Seite (Latest)](
 
 ## Funktionsumfang
 
-- **Live-Stempeluhr:** Jederzeit ein- und ausstempeln mit sekundengenauer Stoppuhr. Die laufende Sitzung bleibt auch nach einem App- oder Geräte-Neustart erhalten.
+- **Live-Stempeluhr & Status-Benachrichtigung:** Jederzeit ein- und ausstempeln mit sekundengenauer Stoppuhr. Während du eingestempelt bist, zeigt eine stille Benachrichtigung in der Android-Statusleiste Startzeit, laufende Stoppuhr und eine direkte **Ausstempeln**-Aktion – auch nach einem App- oder Geräte-Neustart.
+- **Adaptives Homescreen-Widget:** Direkt vom Startbildschirm ein- und ausstempeln – je nach gewählter Widget-Größe mit laufender Stoppuhr und aktuellem Zusatzzeit-Guthaben. Einstempeln startet lautlos am Homescreen, Ausstempeln öffnet direkt den gewohnten Abschluss-Dialog.
 - **Zusatzzeit-Guthaben:** Übersichtliche Live-Berechnung aller geleisteten Zusatzstunden abzüglich gebuchter SD-Zeiten.
 - **Manuelle Zeiteinträge:** Schnelle Eingabe über **Stunden & Minuten** oder **Start- & Endzeit** mit **anpassbarem Pausenabzug** und **Notiz**.
 - **SD buchen:** Eigene Buchungsaktion zum Abziehen von Überstunden (standardmäßig **7,5 Stunden**, frei anpassbar) inklusive direkter Saldo-Vorschau.

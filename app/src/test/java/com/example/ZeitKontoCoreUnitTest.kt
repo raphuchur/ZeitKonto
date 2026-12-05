@@ -134,4 +134,48 @@ class ZeitKontoCoreUnitTest {
         val result = BackupManager.parseAndValidateBackup("{invalid json")
         assertTrue(result.isFailure)
     }
+
+    @Test
+    fun widgetSizeTier_adaptsToCompactMediumAndLargeBounds() {
+        assertEquals(
+            com.example.widget.WidgetSizeTier.COMPACT,
+            com.example.widget.ZeitKontoClockWidgetProvider.selectWidgetSizeTier(140, 60)
+        )
+        assertEquals(
+            com.example.widget.WidgetSizeTier.COMPACT,
+            com.example.widget.ZeitKontoClockWidgetProvider.selectWidgetSizeTier(220, 72)
+        )
+        assertEquals(
+            com.example.widget.WidgetSizeTier.MEDIUM,
+            com.example.widget.ZeitKontoClockWidgetProvider.selectWidgetSizeTier(210, 110)
+        )
+        assertEquals(
+            com.example.widget.WidgetSizeTier.LARGE,
+            com.example.widget.ZeitKontoClockWidgetProvider.selectWidgetSizeTier(270, 160)
+        )
+    }
+
+    @Test
+    fun widgetChronometerBase_computesElapsedOffsetAccurately() {
+        val startedAt = 1_700_000_000_000L
+        val nowWall = startedAt + 95_000L
+        val nowElapsed = 500_000L
+
+        assertEquals(
+            405_000L,
+            com.example.widget.ZeitKontoClockWidgetProvider.calculateChronometerBase(
+                startedAtMillis = startedAt,
+                nowWallMillis = nowWall,
+                nowElapsedRealtime = nowElapsed
+            )
+        )
+        assertEquals(
+            nowElapsed,
+            com.example.widget.ZeitKontoClockWidgetProvider.calculateChronometerBase(
+                startedAtMillis = nowWall + 10_000L,
+                nowWallMillis = nowWall,
+                nowElapsedRealtime = nowElapsed
+            )
+        )
+    }
 }

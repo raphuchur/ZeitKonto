@@ -1,7 +1,9 @@
 package com.example.ui
 
+import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -61,6 +63,8 @@ import com.example.R
 import com.example.data.local.EntryType
 import com.example.data.local.TimeEntryEntity
 import com.example.data.update.AppUpdateManager
+import com.example.notification.ClockNotificationManager
+import com.example.sync.ClockSystemSync
 import com.example.ui.components.ChangelogHistorySheet
 import com.example.ui.components.ClockOutConfirmationSheet
 import com.example.ui.components.PdfPreviewDialog
@@ -68,6 +72,9 @@ import com.example.ui.components.ProfileOnboardingDialog
 import com.example.ui.components.SdBookingSheet
 import com.example.ui.components.UpdateDetailsSheet
 import com.example.ui.components.WorkEntrySheet
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import com.example.ui.screens.BackupSettingsScreen
 import com.example.ui.screens.ClockScreen
@@ -119,11 +126,14 @@ private enum class ZeitKontoTab(
 fun ZeitKontoApp(
     viewModel: TimeTrackerViewModel,
     updateViewModel: AppUpdateViewModel,
-    autoBackupViewModel: AutoBackupViewModel
+    autoBackupViewModel: AutoBackupViewModel,
+    externalClockOutTrigger: StateFlow<Long?> = remember { MutableStateFlow(null) },
+    onConsumeExternalClockOutTrigger: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val updateState by updateViewModel.uiState.collectAsStateWithLifecycle()
     val autoBackupState by autoBackupViewModel.uiState.collectAsStateWithLifecycle()
+    val externalClockOutMillis by externalClockOutTrigger.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val snackbarHostState = remember { SnackbarHostState() }
@@ -134,10 +144,45 @@ fun ZeitKontoApp(
     var showManualWorkSheet by remember { mutableStateOf(false) }
     var showSdBookingSheet by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<TimeEntryEntity?>(null) }
+    var notificationsEnabled by remember {
+        mutableStateOf(ClockNotificationManager.hasNotificationPermission(context))
+    }
+    var hasPromptedNotificationPermission by remember { mutableStateOf(false) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        notificationsEnabled = ClockNotificationManager.hasNotificationPermission(context)
+        if (granted) {
+            coroutineScope.launch(Dispatchers.IO) {
+                ClockSystemSync.syncAll(context)
+            }
+        } else {
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar(
+                    context.getString(R.string.notification_permission_denied_hint)
+                )
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         updateViewModel.runDailyCheckIfDue(context)
         autoBackupViewModel.runDailyBackupIfDue()
+        coroutineScope.launch(Dispatchers.IO) {
+            ClockSystemSync.syncAll(context)
+        }
+    }
+
+    LaunchedEffect(externalClockOutMillis, uiState.isLoading, uiState.activeSession) {
+        val triggerMillis = externalClockOutMillis
+        if (triggerMillis != null && !uiState.isLoading) {
+            selectedTab = ZeitKontoTab.CLOCK
+            if (uiState.activeSession != null) {
+                pendingClockOutMillis = triggerMillis
+            }
+            onConsumeExternalClockOutTrigger()
+        }
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -145,6 +190,11 @@ fun ZeitKontoApp(
             if (event == Lifecycle.Event.ON_RESUME) {
                 updateViewModel.refreshInstallPermissionState(context)
                 autoBackupViewModel.refreshPermissionState()
+                val nowEnabled = ClockNotificationManager.hasNotificationPermission(context)
+                notificationsEnabled = nowEnabled
+                coroutineScope.launch(Dispatchers.IO) {
+                    ClockSystemSync.syncAll(context)
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -342,7 +392,16 @@ fun ZeitKontoApp(
                                 bannerRelease = updateState.bannerRelease,
                                 onOpenUpdateDetails = updateViewModel::openUpdateSheet,
                                 onDismissUpdateBanner = updateViewModel::dismissBannerForCurrentRelease,
-                                onClockIn = viewModel::clockIn,
+                                onClockIn = {
+                                    viewModel.clockIn()
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                        !ClockNotificationManager.hasNotificationPermission(context) &&
+                                        !hasPromptedNotificationPermission
+                                    ) {
+                                        hasPromptedNotificationPermission = true
+                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    }
+                                },
                                 onRequestClockOut = { endedAt -> pendingClockOutMillis = endedAt },
                                 onUpdateActiveNote = viewModel::updateActiveSessionNote,
                                 onDiscardActiveSession = viewModel::discardActiveSession,
@@ -402,6 +461,22 @@ fun ZeitKontoApp(
                                 onThemeModeChange = viewModel::setThemeMode,
                                 onSaveUserProfile = { name, company, department ->
                                     viewModel.saveUserProfile(name, company, department)
+                                },
+                                notificationsEnabled = notificationsEnabled,
+                                onManageNotificationsClick = {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                        !notificationsEnabled &&
+                                        !hasPromptedNotificationPermission
+                                    ) {
+                                        hasPromptedNotificationPermission = true
+                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        runCatching {
+                                            context.startActivity(
+                                                ClockNotificationManager.buildNotificationSettingsIntent(context)
+                                            )
+                                        }
+                                    }
                                 },
                                 onToggleAutoUpdateCheck = updateViewModel::setAutoUpdateCheckEnabled,
                                 onCheckUpdatesNow = updateViewModel::checkForUpdateManually,

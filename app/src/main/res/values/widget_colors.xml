@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_surface">#FFFFFFFF</color>
+    <color name="widget_surface_variant">#FFEFF4FA</color>
+    <color name="widget_border">#FFD8E2EE</color>
+    <color name="widget_text_primary">#FF0F172A</color>
+    <color name="widget_text_secondary">#FF475569</color>
+    <color name="widget_primary">#FF1E3A5F</color>
+    <color name="widget_on_primary">#FFFFFFFF</color>
+    <color name="widget_active_accent">#FF047857</color>
+    <color name="widget_active_container">#FFD1FAE5</color>
+    <color name="widget_clock_out_bg">#FFB45309</color>
+    <color name="widget_clock_out_text">#FFFFFFFF</color>
+    <color name="widget_idle_badge_bg">#FFE7EEF6</color>
+</resources>

@@ -241,4 +241,28 @@
     <string name="cd_pdf_open_external">In externer PDF-App öffnen</string>
     <string name="cd_pdf_zoom_in">Vergrößern</string>
     <string name="cd_pdf_zoom_out">Verkleinern</string>
+
+    <!-- Ongoing Clock Notification & Homescreen Widget -->
+    <string name="notification_channel_clock_name">Laufende Stempeluhr</string>
+    <string name="notification_channel_clock_desc">Zeigt Startzeit, laufende Stoppuhr und Ausstempeln-Aktion, solange du eingestempelt bist.</string>
+    <string name="notification_clock_title">ZeitKonto · Eingestempelt</string>
+    <string name="notification_clock_body">Seit %1$s Uhr aktiv</string>
+    <string name="notification_action_clock_out">Ausstempeln</string>
+    <string name="notification_permission_denied_hint">Benachrichtigungen sind deaktiviert – für die laufende Statusanzeige kannst du sie jederzeit in den Systemeinstellungen aktivieren.</string>
+    <string name="settings_notifications_title">Stempeluhr-Benachrichtigung</string>
+    <string name="settings_notifications_enabled">Aktiv – zeigt Startzeit, Stoppuhr &amp; Ausstempeln in der Statusleiste</string>
+    <string name="settings_notifications_disabled">Deaktiviert – Benachrichtigungsfreigabe in Android erforderlich</string>
+    <string name="settings_notifications_action_allow">Freigeben</string>
+    <string name="settings_notifications_action_open">Systemeinstellungen</string>
+
+    <string name="widget_name">ZeitKonto Stempeluhr</string>
+    <string name="widget_description">Direkt am Homescreen ein- und ausstempeln sowie laufende Zeit und Guthaben im Blick behalten.</string>
+    <string name="widget_status_ready">Bereit</string>
+    <string name="widget_status_running_since">Seit %1$s Uhr</string>
+    <string name="widget_action_clock_in_short">Ein</string>
+    <string name="widget_action_clock_out_short">Aus</string>
+    <string name="widget_running_caption">Laufende Zeit</string>
+    <string name="widget_balance_caption">Guthaben</string>
+    <string name="widget_preview_running_status">Seit 14:30 Uhr</string>
+    <string name="widget_preview_balance">Guthaben +12:30 Std.</string>
 </resources>

@@ -15,7 +15,8 @@ import java.util.UUID
 
 class TimeTrackerRepository(
     private val dao: TimeEntryDao,
-    private val preferences: AppPreferencesRepository
+    private val preferences: AppPreferencesRepository,
+    private val onClockDataMutated: (suspend () -> Unit)? = null
 ) {
 
     val entriesFlow: Flow<List<TimeEntryEntity>> = dao.observeAllEntries()
@@ -27,6 +28,7 @@ class TimeTrackerRepository(
 
     suspend fun clockIn(nowMillis: Long = System.currentTimeMillis(), note: String = "") {
         preferences.startActiveSession(nowMillis, note.trim())
+        notifyClockDataMutated()
     }
 
     suspend fun updateActiveSessionNote(note: String) {
@@ -35,6 +37,7 @@ class TimeTrackerRepository(
 
     suspend fun discardActiveSession() {
         preferences.clearActiveSession()
+        notifyClockDataMutated()
     }
 
     suspend fun clockOutAndSave(
@@ -71,6 +74,7 @@ class TimeTrackerRepository(
         )
         dao.insert(entity)
         preferences.clearActiveSession()
+        notifyClockDataMutated()
     }
 
     suspend fun addWorkEntry(
@@ -106,6 +110,7 @@ class TimeTrackerRepository(
                 updatedAtMillis = now
             )
         )
+        notifyClockDataMutated()
     }
 
     suspend fun addSdBooking(
@@ -135,6 +140,7 @@ class TimeTrackerRepository(
                 updatedAtMillis = now
             )
         )
+        notifyClockDataMutated()
     }
 
     suspend fun updateEntry(
@@ -167,10 +173,12 @@ class TimeTrackerRepository(
                 updatedAtMillis = System.currentTimeMillis()
             )
         )
+        notifyClockDataMutated()
     }
 
     suspend fun deleteEntry(id: Long) {
         dao.deleteById(id)
+        notifyClockDataMutated()
     }
 
     suspend fun mergeImportedEntries(entries: List<TimeEntryEntity>): Int {
@@ -178,7 +186,11 @@ class TimeTrackerRepository(
         val newEntries = entries.filter { it.uuid !in existingUuids }.map { it.copy(id = 0L) }
         if (newEntries.isEmpty()) return 0
         val insertedIds = dao.insertAllIgnoreConflicts(newEntries)
-        return insertedIds.count { it != -1L }
+        val count = insertedIds.count { it != -1L }
+        if (count > 0) {
+            notifyClockDataMutated()
+        }
+        return count
     }
 
     suspend fun replaceAllWithBackup(
@@ -198,7 +210,12 @@ class TimeTrackerRepository(
             activeSession = activeSession,
             userProfile = userProfile
         )
+        notifyClockDataMutated()
         return cleanEntries.size
+    }
+
+    private suspend fun notifyClockDataMutated() {
+        runCatching { onClockDataMutated?.invoke() }
     }
 
     suspend fun setDefaultSdMinutes(minutes: Int) = preferences.setDefaultSdMinutes(minutes)

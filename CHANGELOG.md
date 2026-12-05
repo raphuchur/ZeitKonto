@@ -6,6 +6,14 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) 
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-05
+
+### Hinzugefügt
+- **Laufende Stempeluhr-Benachrichtigung:** Solange du eingestempelt bist, zeigt eine stille Statusleisten-Benachrichtigung deine **Startzeit** (*Seit HH:mm Uhr*), eine nativ mitlaufende **Live-Stoppuhr** sowie einen **Ausstempeln**-Button, der ZeitKonto direkt mit dem bekannten Dialog *Ausstempeln abschließen* öffnet.
+- **Adaptives Homescreen-Widget:** Neues größenadaptives Widget (Kompakt, Mittel, Groß) für Hell- und Dunkelmodus mit **laufender Zeit**, aktuellem **Zusatzzeit-Guthaben** und direktem Stempel-Button – **Einstempeln** startet lautlos direkt am Homescreen, **Ausstempeln** öffnet unmittelbar den gewohnten Abschluss-Dialog in der App.
+- **Automatische Wiederherstellung nach Neustart:** Aktive Stempelsitzungen stellen Benachrichtigung und Homescreen-Widget nach einem Geräte-Neustart oder App-Update automatisch wieder her.
+- **Benachrichtigungsstatus in den Einstellungen:** Unter *Einstellungen → Standardwerte & Darstellung* lässt sich der Status der Stempeluhr-Benachrichtigung prüfen und bei Bedarf direkt freigeben.
+
 ## [1.4.1] - 2026-12-05
 
 ### Hinzugefügt

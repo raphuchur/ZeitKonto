@@ -34,6 +34,8 @@ import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Tune
@@ -104,6 +106,8 @@ fun BackupSettingsScreen(
     onDefaultBreakMinutesChange: (Int) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onSaveUserProfile: (String, String, String) -> Unit,
+    notificationsEnabled: Boolean,
+    onManageNotificationsClick: () -> Unit,
     onToggleAutoUpdateCheck: (Boolean) -> Unit,
     onCheckUpdatesNow: () -> Unit,
     onOpenAvailableUpdate: () -> Unit,
@@ -441,6 +445,55 @@ fun BackupSettingsScreen(
                                 ) {
                                     Text(label)
                                 }
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (notificationsEnabled) {
+                                Icons.Outlined.NotificationsActive
+                            } else {
+                                Icons.Outlined.NotificationsOff
+                            },
+                            contentDescription = null,
+                            tint = if (notificationsEnabled) {
+                                extended.workAccent
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_notifications_title),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                            Text(
+                                text = if (notificationsEnabled) {
+                                    stringResource(R.string.settings_notifications_enabled)
+                                } else {
+                                    stringResource(R.string.settings_notifications_disabled)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (!notificationsEnabled) {
+                            OutlinedButton(
+                                onClick = onManageNotificationsClick,
+                                modifier = Modifier.testTag("settings_enable_notifications_button")
+                            ) {
+                                Text(stringResource(R.string.settings_notifications_action_allow))
                             }
                         }
                     }
