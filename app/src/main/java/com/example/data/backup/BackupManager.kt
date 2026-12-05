@@ -9,6 +9,7 @@ import com.example.data.local.ThemeMode
 import com.example.data.local.TimeEntryEntity
 import com.example.data.preferences.ActiveClockSession
 import com.example.data.preferences.AppPreferences
+import com.example.data.preferences.UserProfile
 import com.example.util.DateTimeUtils
 import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
@@ -36,7 +37,10 @@ data class BackupPayload(
 data class BackupSettings(
     val defaultSdMinutes: Int = 450,
     val defaultBreakMinutes: Int = 0,
-    val themeMode: String = ThemeMode.SYSTEM.storageValue
+    val themeMode: String = ThemeMode.SYSTEM.storageValue,
+    val profileName: String = "",
+    val profileCompany: String = "",
+    val profileDepartment: String = ""
 )
 
 @JsonClass(generateAdapter = true)
@@ -71,7 +75,8 @@ data class ParsedBackup(
     val defaultBreakMinutes: Int,
     val themeMode: ThemeMode,
     val activeSession: ActiveClockSession?,
-    val entries: List<TimeEntryEntity>
+    val entries: List<TimeEntryEntity>,
+    val userProfile: UserProfile = UserProfile()
 )
 
 object BackupManager {
@@ -99,7 +104,10 @@ object BackupManager {
             settings = BackupSettings(
                 defaultSdMinutes = preferences.defaultSdMinutes,
                 defaultBreakMinutes = preferences.defaultBreakMinutes,
-                themeMode = preferences.themeMode.storageValue
+                themeMode = preferences.themeMode.storageValue,
+                profileName = preferences.userProfile.name,
+                profileCompany = preferences.userProfile.company,
+                profileDepartment = preferences.userProfile.department
             ),
             activeSession = preferences.activeSession?.let {
                 BackupActiveSession(
@@ -184,7 +192,12 @@ object BackupManager {
                         note = it.note.trim().take(500)
                     )
                 },
-                entries = sanitizedEntries
+                entries = sanitizedEntries,
+                userProfile = UserProfile(
+                    name = payload.settings.profileName.trim().take(120),
+                    company = payload.settings.profileCompany.trim().take(120),
+                    department = payload.settings.profileDepartment.trim().take(120)
+                )
             )
         }
     }

@@ -17,7 +17,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
@@ -28,6 +30,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,9 +43,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.local.EntryType
 import com.example.data.local.TimeEntryEntity
+import com.example.data.pdf.PdfReportScope
 import com.example.ui.TimeTrackerUiState
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.EntryRowCard
@@ -52,72 +60,144 @@ import com.example.util.YearMonthKey
 @Composable
 fun MonthReportScreen(
     uiState: TimeTrackerUiState,
-    onPreviousMonth: () -> Unit,
-    onNextMonth: () -> Unit,
-    onResetToCurrentMonth: () -> Unit,
+    onSelectScope: (PdfReportScope) -> Unit,
+    onPreviousPeriod: () -> Unit,
+    onNextPeriod: () -> Unit,
+    onResetToCurrentPeriod: () -> Unit,
     onSavePdfClick: () -> Unit,
     onSharePdfClick: () -> Unit,
     onEditEntry: (TimeEntryEntity) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val summary = uiState.monthlySummary
+    val summary = uiState.reportSummary
+    val scope = summary.scope
     val extended = LocalZeitKontoColors.current
-    val isCurrentMonth = summary.month == YearMonthKey.current()
+    val currentMonth = YearMonthKey.current()
+    val isCurrentPeriod = when (scope) {
+        PdfReportScope.MONTH -> summary.month == currentMonth
+        PdfReportScope.YEAR -> summary.year == currentMonth.year
+        PdfReportScope.ALL -> true
+    }
+
+    val scopes = listOf(
+        PdfReportScope.MONTH to stringResource(R.string.report_scope_month),
+        PdfReportScope.YEAR to stringResource(R.string.report_scope_year),
+        PdfReportScope.ALL to stringResource(R.string.report_scope_all)
+    )
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item(key = "month_stepper") {
+        item(key = "report_scope_selector") {
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                scopes.forEachIndexed { index, (itemScope, label) ->
+                    SegmentedButton(
+                        selected = scope == itemScope,
+                        onClick = { onSelectScope(itemScope) },
+                        shape = SegmentedButtonDefaults.itemShape(index, scopes.size),
+                        modifier = Modifier.testTag("report_scope_${itemScope.name.lowercase()}")
+                    ) {
+                        Text(label)
+                    }
+                }
+            }
+        }
+
+        item(key = "period_stepper") {
             Surface(
                 shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    IconButton(
-                        onClick = onPreviousMonth,
-                        modifier = Modifier.testTag("previous_month_button")
+                if (scope == PdfReportScope.ALL) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                            contentDescription = stringResource(R.string.cd_previous_month)
+                            imageVector = Icons.Outlined.DateRange,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
                         )
-                    }
-
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = summary.month.formatGermanLabel(),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.testTag("selected_month_label")
-                        )
-                        if (!isCurrentMonth) {
-                            TextButton(
-                                onClick = onResetToCurrentMonth,
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                            ) {
-                                Text("Aktueller Monat", style = MaterialTheme.typography.labelSmall)
-                            }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = stringResource(R.string.report_all_period_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = summary.periodLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.testTag("selected_period_label")
+                            )
                         }
                     }
-
-                    IconButton(
-                        onClick = onNextMonth,
-                        modifier = Modifier.testTag("next_month_button")
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = stringResource(R.string.cd_next_month)
-                        )
+                        IconButton(
+                            onClick = onPreviousPeriod,
+                            modifier = Modifier.testTag("previous_month_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                contentDescription = if (scope == PdfReportScope.YEAR) {
+                                    stringResource(R.string.cd_previous_year)
+                                } else {
+                                    stringResource(R.string.cd_previous_month)
+                                }
+                            )
+                        }
+
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = summary.periodLabel,
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.testTag("selected_period_label")
+                            )
+                            if (!isCurrentPeriod) {
+                                TextButton(
+                                    onClick = onResetToCurrentPeriod,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                                ) {
+                                    Text(
+                                        text = if (scope == PdfReportScope.YEAR) {
+                                            stringResource(R.string.report_reset_current_year)
+                                        } else {
+                                            stringResource(R.string.report_reset_current_month)
+                                        },
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                            }
+                        }
+
+                        IconButton(
+                            onClick = onNextPeriod,
+                            modifier = Modifier.testTag("next_month_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = if (scope == PdfReportScope.YEAR) {
+                                    stringResource(R.string.cd_next_year)
+                                } else {
+                                    stringResource(R.string.cd_next_month)
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -153,20 +233,37 @@ fun MonthReportScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    MonthKpiCard(
-                        label = stringResource(R.string.kpi_net_month),
-                        value = DateTimeUtils.formatSignedHoursMinutes(summary.netMinutes, " h"),
-                        subValue = DateTimeUtils.formatDecimalHoursGerman(summary.netMinutes, includeSign = true),
-                        accent = if (summary.netMinutes >= 0) MaterialTheme.colorScheme.primary else extended.sdAccent,
-                        modifier = Modifier.weight(1f)
-                    )
+                    if (scope == PdfReportScope.ALL) {
+                        val workCount = summary.entries.count { it.entryType == EntryType.WORK }
+                        val sdCount = summary.entries.count { it.entryType == EntryType.SD_BOOKING }
+                        MonthKpiCard(
+                            label = stringResource(R.string.total_entries_short),
+                            value = "${summary.entries.size}",
+                            subValue = "$workCount Arbeit · $sdCount SD",
+                            accent = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else {
+                        MonthKpiCard(
+                            label = if (scope == PdfReportScope.YEAR) {
+                                stringResource(R.string.kpi_net_year)
+                            } else {
+                                stringResource(R.string.kpi_net_month)
+                            },
+                            value = DateTimeUtils.formatSignedHoursMinutes(summary.netMinutes, " h"),
+                            subValue = DateTimeUtils.formatDecimalHoursGerman(summary.netMinutes, includeSign = true),
+                            accent = if (summary.netMinutes >= 0) MaterialTheme.colorScheme.primary else extended.sdAccent,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
                     MonthKpiCard(
                         label = stringResource(R.string.kpi_total_balance),
-                        value = DateTimeUtils.formatSignedHoursMinutes(summary.cumulativeBalanceAtMonthEnd, " h"),
-                        subValue = if (summary.cumulativeBalanceAtMonthEnd != uiState.totalBalanceMinutes) {
+                        value = DateTimeUtils.formatSignedHoursMinutes(summary.cumulativeBalanceAtPeriodEnd, " h"),
+                        subValue = if (summary.cumulativeBalanceAtPeriodEnd != uiState.totalBalanceMinutes) {
                             "Aktuell: ${DateTimeUtils.formatSignedHoursMinutes(uiState.totalBalanceMinutes, " h")}"
                         } else {
-                            DateTimeUtils.formatDecimalHoursGerman(summary.cumulativeBalanceAtMonthEnd, includeSign = true)
+                            DateTimeUtils.formatDecimalHoursGerman(summary.cumulativeBalanceAtPeriodEnd, includeSign = true)
                         },
                         accent = MaterialTheme.colorScheme.primary,
                         highlighted = true,
@@ -177,6 +274,17 @@ fun MonthReportScreen(
         }
 
         item(key = "pdf_export_card") {
+            val pdfCardTitle = when (scope) {
+                PdfReportScope.MONTH -> stringResource(R.string.pdf_card_title_month)
+                PdfReportScope.YEAR -> stringResource(R.string.pdf_card_title_year)
+                PdfReportScope.ALL -> stringResource(R.string.pdf_card_title_all)
+            }
+            val pdfCardDesc = when (scope) {
+                PdfReportScope.MONTH -> stringResource(R.string.pdf_card_desc_month)
+                PdfReportScope.YEAR -> stringResource(R.string.pdf_card_desc_year)
+                PdfReportScope.ALL -> stringResource(R.string.pdf_card_desc_all)
+            }
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.large,
@@ -200,11 +308,11 @@ fun MonthReportScreen(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Monatsübersicht als PDF (A4)",
+                                text = pdfCardTitle,
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Text(
-                                text = "Enthält Einzelliste, SD-Buchungen, Monats- und Gesamtsaldo.",
+                                text = pdfCardDesc,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -213,6 +321,36 @@ fun MonthReportScreen(
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
                                 strokeWidth = 2.dp
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Badge,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = if (uiState.userProfile.hasAnyData) {
+                                    stringResource(R.string.pdf_profile_preview, uiState.userProfile.summaryLine())
+                                } else {
+                                    stringResource(R.string.pdf_profile_empty_hint)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -260,8 +398,13 @@ fun MonthReportScreen(
         }
 
         item(key = "month_entries_heading") {
+            val sectionTitle = when (scope) {
+                PdfReportScope.MONTH -> stringResource(R.string.month_entries_section)
+                PdfReportScope.YEAR -> stringResource(R.string.year_entries_section, summary.year)
+                PdfReportScope.ALL -> stringResource(R.string.all_entries_section)
+            }
             Text(
-                text = "${stringResource(R.string.month_entries_section)} (${summary.entries.size})",
+                text = "$sectionTitle (${summary.entries.size})",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(top = 4.dp)
@@ -270,10 +413,20 @@ fun MonthReportScreen(
 
         if (summary.entries.isEmpty()) {
             item(key = "month_empty") {
+                val emptyTitle = when (scope) {
+                    PdfReportScope.MONTH -> stringResource(R.string.empty_month_title)
+                    PdfReportScope.YEAR -> stringResource(R.string.empty_year_title, summary.year)
+                    PdfReportScope.ALL -> stringResource(R.string.empty_all_report_title)
+                }
+                val emptyHint = when (scope) {
+                    PdfReportScope.MONTH -> stringResource(R.string.empty_month_hint)
+                    PdfReportScope.YEAR -> stringResource(R.string.empty_year_hint)
+                    PdfReportScope.ALL -> stringResource(R.string.empty_all_report_hint)
+                }
                 EmptyStateCard(
                     icon = Icons.Outlined.CalendarMonth,
-                    title = stringResource(R.string.empty_month_title),
-                    subtitle = stringResource(R.string.empty_month_hint)
+                    title = emptyTitle,
+                    subtitle = emptyHint
                 )
             }
         } else {

@@ -8,6 +8,7 @@ import com.example.data.local.TimeEntryEntity
 import com.example.data.preferences.ActiveClockSession
 import com.example.data.preferences.AppPreferences
 import com.example.data.preferences.AppPreferencesRepository
+import com.example.data.preferences.UserProfile
 import com.example.util.DateTimeUtils
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
@@ -185,7 +186,8 @@ class TimeTrackerRepository(
         defaultSdMinutes: Int,
         defaultBreakMinutes: Int,
         themeMode: ThemeMode,
-        activeSession: ActiveClockSession?
+        activeSession: ActiveClockSession?,
+        userProfile: UserProfile? = null
     ): Int {
         val cleanEntries = entries.map { it.copy(id = 0L) }
         dao.replaceAll(cleanEntries)
@@ -193,7 +195,8 @@ class TimeTrackerRepository(
             defaultSdMinutes = defaultSdMinutes,
             defaultBreakMinutes = defaultBreakMinutes,
             themeMode = themeMode,
-            activeSession = activeSession
+            activeSession = activeSession,
+            userProfile = userProfile
         )
         return cleanEntries.size
     }
@@ -203,6 +206,11 @@ class TimeTrackerRepository(
     suspend fun setDefaultBreakMinutes(minutes: Int) = preferences.setDefaultBreakMinutes(minutes)
 
     suspend fun setThemeMode(themeMode: ThemeMode) = preferences.setThemeMode(themeMode)
+
+    suspend fun setUserProfile(name: String, company: String, department: String) =
+        preferences.setUserProfile(name = name, company = company, department = department)
+
+    suspend fun markProfilePromptShown() = preferences.markProfilePromptShown()
 
     suspend fun recordBackupTimestamp(millis: Long = System.currentTimeMillis()) =
         preferences.setLastBackupMillis(millis)

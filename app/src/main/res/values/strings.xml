@@ -5,7 +5,7 @@
     <!-- Navigation -->
     <string name="nav_clock">Stempeln</string>
     <string name="nav_history">Verlauf</string>
-    <string name="nav_month">Monat</string>
+    <string name="nav_month">Berichte</string>
     <string name="nav_backup">Einstellungen</string>
 
     <!-- Cockpit / Stempeln -->
@@ -76,23 +76,57 @@
     <string name="badge_sd">SD-Buchung</string>
     <string name="break_badge_format">Pause %1$d Min.</string>
 
-    <!-- Month & PDF -->
-    <string name="month_title">Monatsübersicht &amp; PDF</string>
+    <!-- Reports & PDF -->
+    <string name="month_title">Berichte &amp; PDF</string>
+    <string name="report_scope_month">Monat</string>
+    <string name="report_scope_year">Jahr</string>
+    <string name="report_scope_all">Gesamt</string>
+    <string name="report_all_period_title">Gesamtzeitraum</string>
+    <string name="report_reset_current_month">Aktueller Monat</string>
+    <string name="report_reset_current_year">Aktuelles Jahr</string>
     <string name="kpi_work_month">Arbeitszeit</string>
     <string name="kpi_sd_month">SD gebucht</string>
     <string name="kpi_net_month">Monatssaldo</string>
+    <string name="kpi_net_year">Jahressaldo</string>
     <string name="kpi_total_balance">Gesamtsaldo</string>
+    <string name="pdf_card_title_month">Monatsübersicht als PDF (A4)</string>
+    <string name="pdf_card_desc_month">Enthält Einzelliste, SD-Buchungen, Monats- und Gesamtsaldo.</string>
+    <string name="pdf_card_title_year">Jahresübersicht als PDF (A4)</string>
+    <string name="pdf_card_desc_year">Enthält alle Buchungen des gewählten Jahres inkl. Jahressaldo und Gesamtsaldo.</string>
+    <string name="pdf_card_title_all">Gesamtübersicht als PDF (A4)</string>
+    <string name="pdf_card_desc_all">Enthält sämtliche erfassten Arbeitszeiten, SD-Buchungen und den Gesamtsaldo.</string>
+    <string name="pdf_profile_preview">PDF-Kopfzeile: %1$s</string>
+    <string name="pdf_profile_empty_hint">Optional: Name, Unternehmen &amp; Abteilung unter Einstellungen für die PDF-Kopfzeile hinterlegen.</string>
     <string name="action_pdf_save">PDF speichern</string>
     <string name="action_pdf_share">PDF teilen</string>
     <string name="month_entries_section">Buchungen im Monat</string>
+    <string name="year_entries_section">Buchungen im Jahr %1$d</string>
+    <string name="all_entries_section">Alle Buchungen</string>
     <string name="empty_month_title">Keine Buchungen in diesem Monat</string>
     <string name="empty_month_hint">Wechsle den Monat oder erstelle neue Arbeitszeit- bzw. SD-Einträge.</string>
-    <string name="pdf_saved_success">Monats-PDF erfolgreich gespeichert.</string>
+    <string name="empty_year_title">Keine Buchungen im Jahr %1$d</string>
+    <string name="empty_year_hint">Wechsle das Jahr oder erstelle neue Arbeitszeit- bzw. SD-Einträge.</string>
+    <string name="empty_all_report_title">Noch keine Buchungen vorhanden</string>
+    <string name="empty_all_report_hint">Erfasse deine erste Arbeitszeit per Stempeluhr oder manuell.</string>
+    <string name="pdf_saved_success">PDF erfolgreich gespeichert.</string>
     <string name="pdf_export_error">PDF-Export fehlgeschlagen: %1$s</string>
 
     <!-- Backup & Settings -->
     <string name="backup_title">Einstellungen</string>
     <string name="backup_privacy_badge">100 % lokal – keine Cloud, kein Login</string>
+    <string name="settings_group_profile_title">Profil &amp; PDF-Angaben</string>
+    <string name="settings_group_profile_subtitle_empty">Optional – für PDF-Kopfzeile</string>
+    <string name="profile_settings_desc">Alle Felder sind freiwillig und werden ausschließlich lokal gespeichert. Ausgefüllte Angaben erscheinen übersichtlich im Kopf deiner PDF-Exporte.</string>
+    <string name="profile_field_name">Name (optional)</string>
+    <string name="profile_field_name_placeholder">z. B. Max Mustermann</string>
+    <string name="profile_field_company">Unternehmen (optional)</string>
+    <string name="profile_field_company_placeholder">z. B. Muster GmbH</string>
+    <string name="profile_field_department">Abteilung (optional)</string>
+    <string name="profile_field_department_placeholder">z. B. Entwicklung</string>
+    <string name="profile_action_clear">Leeren</string>
+    <string name="profile_prompt_title">Angaben für PDF-Exporte</string>
+    <string name="profile_prompt_desc">Möchtest du Name, Unternehmen oder Abteilung für deine PDF-Nachweise hinterlegen? Alle Angaben sind komplett optional, bleiben rein lokal auf deinem Gerät und lassen sich jederzeit unter Einstellungen anpassen.</string>
+    <string name="profile_prompt_skip">Überspringen</string>
     <string name="settings_group_backup_title">Datensicherung</string>
     <string name="settings_group_backup_subtitle_auto">Auto-Backup aktiv · %1$d Kopien (GFS)</string>
     <string name="settings_group_backup_subtitle_manual">Manuell · %1$d lokale Einträge</string>
@@ -191,6 +225,8 @@
     <!-- Content Descriptions -->
     <string name="cd_previous_month">Vorheriger Monat</string>
     <string name="cd_next_month">Nächster Monat</string>
+    <string name="cd_previous_year">Vorheriges Jahr</string>
+    <string name="cd_next_year">Nächstes Jahr</string>
     <string name="cd_add_entry">Neuen Eintrag erstellen</string>
     <string name="cd_edit_entry">Eintrag bearbeiten</string>
     <string name="cd_clock_status">Status der Stempeluhr</string>

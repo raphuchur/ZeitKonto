@@ -108,6 +108,8 @@ object DateTimeUtils {
         return utc.timeInMillis / MILLIS_PER_DAY
     }
 
+    fun endOfYearEpochDay(year: Int): Long = ymdToEpochDay(year, 12, 31)
+
     fun formatEpochDayGermanShort(epochDay: Long): String {
         val sdf = SimpleDateFormat("dd.MM.yyyy", Locale.GERMANY).apply {
             timeZone = TimeZone.getTimeZone("UTC")
@@ -134,6 +136,11 @@ object DateTimeUtils {
 
     fun formatFileTimestamp(millis: Long = System.currentTimeMillis()): String {
         val sdf = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.US)
+        return sdf.format(Date(millis))
+    }
+
+    fun formatFileDate(millis: Long = System.currentTimeMillis()): String {
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         return sdf.format(Date(millis))
     }
 

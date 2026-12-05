@@ -6,6 +6,14 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) 
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-05
+
+### Hinzugefügt
+- **Jährlicher & Gesamt-PDF-Export:** Im Reiter *Berichte* lässt sich nun per Auswahl zwischen **Monat**, **Jahr** und **Gesamt** wechseln – inklusive passender Auswertung und mehrseitigem A4-PDF-Export zum Speichern oder Teilen.
+- **Optionale PDF-Kopfzeile (Name, Unternehmen, Abteilung):** Ausgefüllte Angaben werden übersichtlich als Kopfbereich auf jeder exportierten PDF-Datei angezeigt; unausgefüllte Felder bleiben vollständig ausgeblendet.
+- **Neuer Bereich „Profil & PDF-Angaben“ in den Einstellungen:** Name, Unternehmen und Abteilung lassen sich jederzeit freiwillig hinterlegen, ändern oder leeren und werden auch im lokalen JSON-Backup mitgesichert.
+- **Einmalige optionale Abfrage beim App-Start:** Beim nächsten Start fragt ein überspringbarer Dialog einmalig nach den optionalen PDF-Angaben – ohne Zwang zur Eingabe.
+
 ## [1.3.2] - 2026-12-05
 
 ### Geändert

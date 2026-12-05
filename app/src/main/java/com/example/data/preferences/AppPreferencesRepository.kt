@@ -23,6 +23,20 @@ data class ActiveClockSession(
     val note: String = ""
 )
 
+data class UserProfile(
+    val name: String = "",
+    val company: String = "",
+    val department: String = ""
+) {
+    val hasAnyData: Boolean
+        get() = name.isNotBlank() || company.isNotBlank() || department.isNotBlank()
+
+    fun summaryLine(): String = listOf(name, company, department)
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .joinToString(" · ")
+}
+
 data class AppPreferences(
     val activeSession: ActiveClockSession? = null,
     val defaultSdMinutes: Int = 450, // 7,5 Stunden
@@ -36,7 +50,9 @@ data class AppPreferences(
     val autoBackupTreeUri: String? = null,
     val autoBackupFolderLabel: String? = null,
     val lastAutoBackupMillis: Long? = null,
-    val lastAutoBackupCount: Int = 0
+    val lastAutoBackupCount: Int = 0,
+    val userProfile: UserProfile = UserProfile(),
+    val profilePromptShown: Boolean = false
 )
 
 class AppPreferencesRepository(private val context: Context) {
@@ -56,6 +72,10 @@ class AppPreferencesRepository(private val context: Context) {
         val AUTO_BACKUP_FOLDER_LABEL = stringPreferencesKey("auto_backup_folder_label")
         val LAST_AUTO_BACKUP_MILLIS = longPreferencesKey("last_auto_backup_millis")
         val LAST_AUTO_BACKUP_COUNT = intPreferencesKey("last_auto_backup_count")
+        val PROFILE_NAME = stringPreferencesKey("profile_name")
+        val PROFILE_COMPANY = stringPreferencesKey("profile_company")
+        val PROFILE_DEPARTMENT = stringPreferencesKey("profile_department")
+        val PROFILE_PROMPT_SHOWN = booleanPreferencesKey("profile_prompt_shown")
     }
 
     val preferencesFlow: Flow<AppPreferences> = context.zeitKontoDataStore.data.map { prefs ->
@@ -78,7 +98,13 @@ class AppPreferencesRepository(private val context: Context) {
             autoBackupTreeUri = prefs[Keys.AUTO_BACKUP_TREE_URI],
             autoBackupFolderLabel = prefs[Keys.AUTO_BACKUP_FOLDER_LABEL],
             lastAutoBackupMillis = prefs[Keys.LAST_AUTO_BACKUP_MILLIS],
-            lastAutoBackupCount = (prefs[Keys.LAST_AUTO_BACKUP_COUNT] ?: 0).coerceAtLeast(0)
+            lastAutoBackupCount = (prefs[Keys.LAST_AUTO_BACKUP_COUNT] ?: 0).coerceAtLeast(0),
+            userProfile = UserProfile(
+                name = prefs[Keys.PROFILE_NAME].orEmpty(),
+                company = prefs[Keys.PROFILE_COMPANY].orEmpty(),
+                department = prefs[Keys.PROFILE_DEPARTMENT].orEmpty()
+            ),
+            profilePromptShown = prefs[Keys.PROFILE_PROMPT_SHOWN] ?: false
         )
     }
 
@@ -181,11 +207,27 @@ class AppPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun setUserProfile(name: String, company: String, department: String) {
+        context.zeitKontoDataStore.edit { prefs ->
+            prefs[Keys.PROFILE_NAME] = name.trim().take(120)
+            prefs[Keys.PROFILE_COMPANY] = company.trim().take(120)
+            prefs[Keys.PROFILE_DEPARTMENT] = department.trim().take(120)
+            prefs[Keys.PROFILE_PROMPT_SHOWN] = true
+        }
+    }
+
+    suspend fun markProfilePromptShown() {
+        context.zeitKontoDataStore.edit { prefs ->
+            prefs[Keys.PROFILE_PROMPT_SHOWN] = true
+        }
+    }
+
     suspend fun applyRestoredSettings(
         defaultSdMinutes: Int,
         defaultBreakMinutes: Int,
         themeMode: ThemeMode,
-        activeSession: ActiveClockSession?
+        activeSession: ActiveClockSession?,
+        userProfile: UserProfile? = null
     ) {
         context.zeitKontoDataStore.edit { prefs ->
             prefs[Keys.DEFAULT_SD_MINUTES] = defaultSdMinutes.coerceIn(15, 1440)
@@ -197,6 +239,14 @@ class AppPreferencesRepository(private val context: Context) {
             } else {
                 prefs.remove(Keys.ACTIVE_START_MILLIS)
                 prefs.remove(Keys.ACTIVE_NOTE)
+            }
+            if (userProfile != null) {
+                prefs[Keys.PROFILE_NAME] = userProfile.name.trim().take(120)
+                prefs[Keys.PROFILE_COMPANY] = userProfile.company.trim().take(120)
+                prefs[Keys.PROFILE_DEPARTMENT] = userProfile.department.trim().take(120)
+                if (userProfile.hasAnyData) {
+                    prefs[Keys.PROFILE_PROMPT_SHOWN] = true
+                }
             }
         }
     }

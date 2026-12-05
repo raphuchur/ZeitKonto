@@ -117,6 +117,18 @@ class AppUpdateManager(
 
         val LOCAL_FALLBACK_CHANGELOG: List<ReleaseChangelogEntry> = listOf(
             ReleaseChangelogEntry(
+                versionName = "1.4.0",
+                tagName = "v1.4.0",
+                title = "ZeitKonto v1.4.0",
+                publishedDateFormatted = "05.12.2026",
+                releaseNotes = """
+                    ### Hinzugefügt
+                    - **Jährlicher & Gesamt-PDF-Export:** Im Reiter *Berichte* lässt sich nun zwischen **Monat**, **Jahr** und **Gesamt** wechseln und direkt als mehrseitiges A4-PDF speichern oder teilen.
+                    - **Optionale PDF-Kopfzeile:** Name, Unternehmen und Abteilung erscheinen übersichtlich im Kopf der exportierten PDF-Datei (komplett optional).
+                    - **Profil & PDF-Angaben in Einstellungen:** Neuer ausklappbarer Bereich sowie eine einmalige, überspringbare Abfrage beim App-Start.
+                """.trimIndent()
+            ),
+            ReleaseChangelogEntry(
                 versionName = "1.3.2",
                 tagName = "v1.3.2",
                 title = "ZeitKonto v1.3.2",

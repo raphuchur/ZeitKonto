@@ -12,10 +12,12 @@ import com.example.data.local.EntrySource
 import com.example.data.local.EntryType
 import com.example.data.local.ThemeMode
 import com.example.data.local.TimeEntryEntity
-import com.example.data.pdf.MonthlyPdfData
 import com.example.data.pdf.MonthlyPdfExporter
+import com.example.data.pdf.PdfReportScope
+import com.example.data.pdf.ReportPdfData
 import com.example.data.preferences.ActiveClockSession
 import com.example.data.preferences.AppPreferences
+import com.example.data.preferences.UserProfile
 import com.example.data.repository.TimeTrackerRepository
 import com.example.util.DateTimeUtils
 import com.example.util.YearMonthKey
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.nio.charset.StandardCharsets
+import java.util.Locale
 
 enum class HistoryFilter {
     ALL,
@@ -42,6 +45,18 @@ data class MonthlySummary(
     val sdMinutes: Int,
     val netMinutes: Int,
     val cumulativeBalanceAtMonthEnd: Int
+)
+
+data class ReportSummary(
+    val scope: PdfReportScope = PdfReportScope.MONTH,
+    val month: YearMonthKey = YearMonthKey.current(),
+    val year: Int = YearMonthKey.current().year,
+    val periodLabel: String = YearMonthKey.current().formatGermanLabel(),
+    val entries: List<TimeEntryEntity> = emptyList(),
+    val workMinutes: Int = 0,
+    val sdMinutes: Int = 0,
+    val netMinutes: Int = 0,
+    val cumulativeBalanceAtPeriodEnd: Int = 0
 )
 
 data class PendingImportPreview(
@@ -67,8 +82,12 @@ data class TimeTrackerUiState(
     val defaultBreakMinutes: Int = 0,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val lastBackupMillis: Long? = null,
+    val userProfile: UserProfile = UserProfile(),
+    val shouldShowProfilePrompt: Boolean = false,
     val historyFilter: HistoryFilter = HistoryFilter.ALL,
+    val reportScope: PdfReportScope = PdfReportScope.MONTH,
     val selectedMonth: YearMonthKey = YearMonthKey.current(),
+    val selectedYear: Int = YearMonthKey.current().year,
     val monthlySummary: MonthlySummary = MonthlySummary(
         month = YearMonthKey.current(),
         entries = emptyList(),
@@ -77,6 +96,7 @@ data class TimeTrackerUiState(
         netMinutes = 0,
         cumulativeBalanceAtMonthEnd = 0
     ),
+    val reportSummary: ReportSummary = ReportSummary(),
     val pendingImport: PendingImportPreview? = null,
     val snackbarMessage: String? = null,
     val pendingShare: ShareRequest? = null,
@@ -87,20 +107,30 @@ class TimeTrackerViewModel(
     private val repository: TimeTrackerRepository
 ) : ViewModel() {
 
+    private val reportScopeFlow = MutableStateFlow(PdfReportScope.MONTH)
     private val selectedMonthFlow = MutableStateFlow(YearMonthKey.current())
+    private val selectedYearFlow = MutableStateFlow(YearMonthKey.current().year)
     private val historyFilterFlow = MutableStateFlow(HistoryFilter.ALL)
     private val pendingImportFlow = MutableStateFlow<PendingImportPreview?>(null)
     private val snackbarMessageFlow = MutableStateFlow<String?>(null)
     private val pendingShareFlow = MutableStateFlow<ShareRequest?>(null)
     private val isExportBusyFlow = MutableStateFlow(false)
 
+    private val reportPeriodFlow = combine(
+        reportScopeFlow,
+        selectedMonthFlow,
+        selectedYearFlow
+    ) { scope, month, year ->
+        ReportPeriodSelection(scope = scope, month = month, year = year)
+    }
+
     private val coreDataFlow = combine(
         repository.entriesFlow,
         repository.preferencesFlow,
-        selectedMonthFlow,
+        reportPeriodFlow,
         historyFilterFlow
-    ) { entries, prefs, selectedMonth, filter ->
-        CoreUiInputs(entries, prefs, selectedMonth, filter)
+    ) { entries, prefs, period, filter ->
+        CoreUiInputs(entries, prefs, period, filter)
     }
 
     private val transientUiFlow = combine(
@@ -130,7 +160,9 @@ class TimeTrackerViewModel(
             HistoryFilter.SD_BOOKING -> entries.filter { it.entryType == EntryType.SD_BOOKING }
         }
 
-        val selectedMonthStorage = core.selectedMonth.toStorageString()
+        val selectedMonth = core.period.month
+        val selectedYear = core.period.year
+        val selectedMonthStorage = selectedMonth.toStorageString()
         val monthEntries = entries.filter { it.yearMonth == selectedMonthStorage }
         val monthWorkMinutes = monthEntries
             .filter { it.entryType == EntryType.WORK }
@@ -140,10 +172,90 @@ class TimeTrackerViewModel(
             .sumOf { it.netMinutes }
         val monthNetMinutes = monthWorkMinutes - monthSdMinutes
 
-        val endOfSelectedMonthEpochDay = DateTimeUtils.endOfMonthEpochDay(core.selectedMonth)
+        val endOfSelectedMonthEpochDay = DateTimeUtils.endOfMonthEpochDay(selectedMonth)
         val cumulativeBalanceAtMonthEnd = entries
             .filter { it.dateEpochDay <= endOfSelectedMonthEpochDay }
             .sumOf { it.signedMinutes }
+
+        val monthlySummary = MonthlySummary(
+            month = selectedMonth,
+            entries = monthEntries,
+            workMinutes = monthWorkMinutes,
+            sdMinutes = monthSdMinutes,
+            netMinutes = monthNetMinutes,
+            cumulativeBalanceAtMonthEnd = cumulativeBalanceAtMonthEnd
+        )
+
+        val reportSummary = when (core.period.scope) {
+            PdfReportScope.MONTH -> ReportSummary(
+                scope = PdfReportScope.MONTH,
+                month = selectedMonth,
+                year = selectedYear,
+                periodLabel = selectedMonth.formatGermanLabel(),
+                entries = monthEntries,
+                workMinutes = monthWorkMinutes,
+                sdMinutes = monthSdMinutes,
+                netMinutes = monthNetMinutes,
+                cumulativeBalanceAtPeriodEnd = cumulativeBalanceAtMonthEnd
+            )
+
+            PdfReportScope.YEAR -> {
+                val yearPrefix = String.format(Locale.US, "%04d-", selectedYear)
+                val yearEntries = entries.filter { it.yearMonth.startsWith(yearPrefix) }
+                val yearWorkMinutes = yearEntries
+                    .filter { it.entryType == EntryType.WORK }
+                    .sumOf { it.netMinutes }
+                val yearSdMinutes = yearEntries
+                    .filter { it.entryType == EntryType.SD_BOOKING }
+                    .sumOf { it.netMinutes }
+                val endOfYearEpochDay = DateTimeUtils.endOfYearEpochDay(selectedYear)
+                val cumulativeAtYearEnd = entries
+                    .filter { it.dateEpochDay <= endOfYearEpochDay }
+                    .sumOf { it.signedMinutes }
+                ReportSummary(
+                    scope = PdfReportScope.YEAR,
+                    month = selectedMonth,
+                    year = selectedYear,
+                    periodLabel = selectedYear.toString(),
+                    entries = yearEntries,
+                    workMinutes = yearWorkMinutes,
+                    sdMinutes = yearSdMinutes,
+                    netMinutes = yearWorkMinutes - yearSdMinutes,
+                    cumulativeBalanceAtPeriodEnd = cumulativeAtYearEnd
+                )
+            }
+
+            PdfReportScope.ALL -> {
+                val allWorkMinutes = entries
+                    .filter { it.entryType == EntryType.WORK }
+                    .sumOf { it.netMinutes }
+                val allSdMinutes = entries
+                    .filter { it.entryType == EntryType.SD_BOOKING }
+                    .sumOf { it.netMinutes }
+                val dateRangeLabel = if (entries.isEmpty()) {
+                    "Alle Buchungen"
+                } else {
+                    val minDay = entries.minOf { it.dateEpochDay }
+                    val maxDay = entries.maxOf { it.dateEpochDay }
+                    if (minDay == maxDay) {
+                        DateTimeUtils.formatEpochDayGermanShort(minDay)
+                    } else {
+                        "${DateTimeUtils.formatEpochDayGermanShort(minDay)} – ${DateTimeUtils.formatEpochDayGermanShort(maxDay)}"
+                    }
+                }
+                ReportSummary(
+                    scope = PdfReportScope.ALL,
+                    month = selectedMonth,
+                    year = selectedYear,
+                    periodLabel = dateRangeLabel,
+                    entries = entries,
+                    workMinutes = allWorkMinutes,
+                    sdMinutes = allSdMinutes,
+                    netMinutes = allWorkMinutes - allSdMinutes,
+                    cumulativeBalanceAtPeriodEnd = totalBalance
+                )
+            }
+        }
 
         TimeTrackerUiState(
             isLoading = false,
@@ -157,16 +269,14 @@ class TimeTrackerViewModel(
             defaultBreakMinutes = prefs.defaultBreakMinutes,
             themeMode = prefs.themeMode,
             lastBackupMillis = prefs.lastBackupMillis,
+            userProfile = prefs.userProfile,
+            shouldShowProfilePrompt = !prefs.profilePromptShown,
             historyFilter = core.filter,
-            selectedMonth = core.selectedMonth,
-            monthlySummary = MonthlySummary(
-                month = core.selectedMonth,
-                entries = monthEntries,
-                workMinutes = monthWorkMinutes,
-                sdMinutes = monthSdMinutes,
-                netMinutes = monthNetMinutes,
-                cumulativeBalanceAtMonthEnd = cumulativeBalanceAtMonthEnd
-            ),
+            reportScope = core.period.scope,
+            selectedMonth = selectedMonth,
+            selectedYear = selectedYear,
+            monthlySummary = monthlySummary,
+            reportSummary = reportSummary,
             pendingImport = transient.pendingImport,
             snackbarMessage = transient.snackbarMessage,
             pendingShare = transient.pendingShare,
@@ -297,16 +407,32 @@ class TimeTrackerViewModel(
         historyFilterFlow.value = filter
     }
 
-    fun selectPreviousMonth() {
-        selectedMonthFlow.value = selectedMonthFlow.value.previous()
+    fun setReportScope(scope: PdfReportScope) {
+        reportScopeFlow.value = scope
     }
 
-    fun selectNextMonth() {
-        selectedMonthFlow.value = selectedMonthFlow.value.next()
+    fun selectPreviousPeriod() {
+        when (reportScopeFlow.value) {
+            PdfReportScope.MONTH -> selectedMonthFlow.value = selectedMonthFlow.value.previous()
+            PdfReportScope.YEAR -> selectedYearFlow.value = (selectedYearFlow.value - 1).coerceAtLeast(2000)
+            PdfReportScope.ALL -> Unit
+        }
     }
 
-    fun selectCurrentMonth() {
-        selectedMonthFlow.value = YearMonthKey.current()
+    fun selectNextPeriod() {
+        when (reportScopeFlow.value) {
+            PdfReportScope.MONTH -> selectedMonthFlow.value = selectedMonthFlow.value.next()
+            PdfReportScope.YEAR -> selectedYearFlow.value = (selectedYearFlow.value + 1).coerceAtMost(2100)
+            PdfReportScope.ALL -> Unit
+        }
+    }
+
+    fun selectCurrentPeriod() {
+        when (reportScopeFlow.value) {
+            PdfReportScope.MONTH -> selectedMonthFlow.value = YearMonthKey.current()
+            PdfReportScope.YEAR -> selectedYearFlow.value = YearMonthKey.current().year
+            PdfReportScope.ALL -> Unit
+        }
     }
 
     fun setDefaultSdMinutes(minutes: Int) {
@@ -330,27 +456,63 @@ class TimeTrackerViewModel(
         }
     }
 
+    fun saveUserProfile(
+        name: String,
+        company: String,
+        department: String,
+        showSnackbar: Boolean = true
+    ) {
+        viewModelScope.launch {
+            repository.setUserProfile(
+                name = name,
+                company = company,
+                department = department
+            )
+            if (showSnackbar) {
+                val hasData = name.isNotBlank() || company.isNotBlank() || department.isNotBlank()
+                snackbarMessageFlow.value = if (hasData) {
+                    "PDF-Profildaten gespeichert."
+                } else {
+                    "PDF-Profildaten zurückgesetzt."
+                }
+            }
+        }
+    }
+
+    fun dismissProfilePrompt() {
+        viewModelScope.launch {
+            repository.markProfilePromptShown()
+        }
+    }
+
     fun buildSuggestedPdfFileName(): String {
-        val month = selectedMonthFlow.value.toStorageString()
-        return "ZeitKonto_${month}.pdf"
+        return when (reportScopeFlow.value) {
+            PdfReportScope.MONTH -> "ZeitKonto_${selectedMonthFlow.value.toStorageString()}.pdf"
+            PdfReportScope.YEAR -> "ZeitKonto_Jahr_${selectedYearFlow.value}.pdf"
+            PdfReportScope.ALL -> "ZeitKonto_Gesamt_${DateTimeUtils.formatFileDate()}.pdf"
+        }
     }
 
     fun buildSuggestedBackupFileName(): String {
         return "ZeitKonto_Backup_${DateTimeUtils.formatFileTimestamp()}.json"
     }
 
-    fun exportMonthlyPdfToUri(context: Context, uri: Uri) {
+    fun exportReportPdfToUri(context: Context, uri: Uri) {
         viewModelScope.launch {
             isExportBusyFlow.value = true
             try {
                 val state = uiState.value
                 val pdfBytes = withContext(Dispatchers.Default) {
-                    MonthlyPdfExporter.generateMonthlyPdfBytes(buildPdfData(state))
+                    MonthlyPdfExporter.generateReportPdfBytes(buildReportPdfData(state))
                 }
                 withContext(Dispatchers.IO) {
                     BackupManager.writeBytesToUri(context, uri, pdfBytes)
                 }
-                snackbarMessageFlow.value = "Monats-PDF erfolgreich gespeichert."
+                snackbarMessageFlow.value = when (state.reportSummary.scope) {
+                    PdfReportScope.MONTH -> "Monats-PDF erfolgreich gespeichert."
+                    PdfReportScope.YEAR -> "Jahres-PDF erfolgreich gespeichert."
+                    PdfReportScope.ALL -> "Gesamt-PDF erfolgreich gespeichert."
+                }
             } catch (e: Exception) {
                 snackbarMessageFlow.value = "PDF-Export fehlgeschlagen: ${e.localizedMessage ?: "Unbekannter Fehler"}"
             } finally {
@@ -359,22 +521,27 @@ class TimeTrackerViewModel(
         }
     }
 
-    fun shareMonthlyPdf(context: Context) {
+    fun shareReportPdf(context: Context) {
         viewModelScope.launch {
             isExportBusyFlow.value = true
             try {
                 val state = uiState.value
                 val pdfBytes = withContext(Dispatchers.Default) {
-                    MonthlyPdfExporter.generateMonthlyPdfBytes(buildPdfData(state))
+                    MonthlyPdfExporter.generateReportPdfBytes(buildReportPdfData(state))
                 }
                 val fileName = buildSuggestedPdfFileName()
                 val shareUri = withContext(Dispatchers.IO) {
                     BackupManager.createShareableExportUri(context, fileName, pdfBytes)
                 }
+                val chooserTitle = when (state.reportSummary.scope) {
+                    PdfReportScope.MONTH -> "Monatsübersicht PDF teilen"
+                    PdfReportScope.YEAR -> "Jahresübersicht PDF teilen"
+                    PdfReportScope.ALL -> "Gesamtübersicht PDF teilen"
+                }
                 pendingShareFlow.value = ShareRequest(
                     uri = shareUri,
                     mimeType = "application/pdf",
-                    chooserTitle = "Monatsübersicht PDF teilen"
+                    chooserTitle = chooserTitle
                 )
             } catch (e: Exception) {
                 snackbarMessageFlow.value = "PDF konnte nicht geteilt werden: ${e.localizedMessage ?: "Unbekannter Fehler"}"
@@ -483,7 +650,8 @@ class TimeTrackerViewModel(
                         defaultSdMinutes = backup.defaultSdMinutes,
                         defaultBreakMinutes = backup.defaultBreakMinutes,
                         themeMode = backup.themeMode,
-                        activeSession = backup.activeSession
+                        activeSession = backup.activeSession,
+                        userProfile = backup.userProfile
                     )
                 } else {
                     repository.mergeImportedEntries(backup.entries)
@@ -514,22 +682,31 @@ class TimeTrackerViewModel(
         pendingShareFlow.value = null
     }
 
-    private fun buildPdfData(state: TimeTrackerUiState): MonthlyPdfData {
-        return MonthlyPdfData(
-            month = state.monthlySummary.month,
-            entries = state.monthlySummary.entries,
-            monthWorkMinutes = state.monthlySummary.workMinutes,
-            monthSdMinutes = state.monthlySummary.sdMinutes,
-            monthNetMinutes = state.monthlySummary.netMinutes,
-            cumulativeBalanceAtMonthEnd = state.monthlySummary.cumulativeBalanceAtMonthEnd,
-            currentTotalBalance = state.totalBalanceMinutes
+    private fun buildReportPdfData(state: TimeTrackerUiState): ReportPdfData {
+        val summary = state.reportSummary
+        return ReportPdfData(
+            scope = summary.scope,
+            periodLabel = summary.periodLabel,
+            entries = summary.entries,
+            periodWorkMinutes = summary.workMinutes,
+            periodSdMinutes = summary.sdMinutes,
+            periodNetMinutes = summary.netMinutes,
+            cumulativeBalanceAtPeriodEnd = summary.cumulativeBalanceAtPeriodEnd,
+            currentTotalBalance = state.totalBalanceMinutes,
+            userProfile = state.userProfile
         )
     }
+
+    private data class ReportPeriodSelection(
+        val scope: PdfReportScope,
+        val month: YearMonthKey,
+        val year: Int
+    )
 
     private data class CoreUiInputs(
         val entries: List<TimeEntryEntity>,
         val prefs: AppPreferences,
-        val selectedMonth: YearMonthKey,
+        val period: ReportPeriodSelection,
         val filter: HistoryFilter
     )
 

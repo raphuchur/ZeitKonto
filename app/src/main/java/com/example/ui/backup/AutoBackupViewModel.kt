@@ -91,7 +91,12 @@ class AutoBackupViewModel(
         viewModelScope.launch {
             val trackedSettingsFlow = repository.preferencesFlow
                 .map { prefs ->
-                    Triple(prefs.defaultSdMinutes, prefs.defaultBreakMinutes, prefs.themeMode)
+                    listOf(
+                        prefs.defaultSdMinutes,
+                        prefs.defaultBreakMinutes,
+                        prefs.themeMode,
+                        prefs.userProfile
+                    )
                 }
                 .distinctUntilChanged()
 

@@ -7,9 +7,11 @@ import com.example.data.local.ThemeMode
 import com.example.data.local.TimeEntryEntity
 import com.example.data.preferences.ActiveClockSession
 import com.example.data.preferences.AppPreferences
+import com.example.data.preferences.UserProfile
 import com.example.util.DateTimeUtils
 import com.example.util.YearMonthKey
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -27,10 +29,11 @@ class ZeitKontoCoreUnitTest {
         assertEquals("Dezember 2026", dec2026.formatGermanLabel())
         assertEquals(YearMonthKey(2027, 1), dec2026.next())
         assertEquals(YearMonthKey(2026, 11), dec2026.previous())
+        assertEquals(DateTimeUtils.ymdToEpochDay(2026, 12, 31), DateTimeUtils.endOfYearEpochDay(2026))
     }
 
     @Test
-    fun backupManager_roundTripPreservesEntriesAndSanitizesSdAndBreaks() {
+    fun backupManager_roundTripPreservesEntriesProfileAndSanitizesSdAndBreaks() {
         val epochDay = DateTimeUtils.ymdToEpochDay(2026, 12, 5)
         val entries = listOf(
             TimeEntryEntity(
@@ -70,13 +73,18 @@ class ZeitKontoCoreUnitTest {
             activeSession = ActiveClockSession(startedAtMillis = 1_700_000_200_000L, note = "Unterwegs"),
             defaultSdMinutes = 450,
             defaultBreakMinutes = 15,
-            themeMode = ThemeMode.DARK
+            themeMode = ThemeMode.DARK,
+            userProfile = UserProfile(
+                name = "Max Mustermann",
+                company = "Muster GmbH",
+                department = "Entwicklung"
+            )
         )
 
         val json = BackupManager.serializeBackup(
             entries = entries,
             preferences = prefs,
-            appVersion = "1.0.0",
+            appVersion = "1.4.0",
             nowMillis = 1_700_000_300_000L
         )
         val parsedResult = BackupManager.parseAndValidateBackup(json)
@@ -91,6 +99,34 @@ class ZeitKontoCoreUnitTest {
         assertEquals(ThemeMode.DARK, parsed.themeMode)
         assertEquals(450, parsed.defaultSdMinutes)
         assertEquals("Unterwegs", parsed.activeSession?.note)
+        assertEquals("Max Mustermann", parsed.userProfile.name)
+        assertEquals("Muster GmbH", parsed.userProfile.company)
+        assertEquals("Entwicklung", parsed.userProfile.department)
+        assertEquals("Max Mustermann · Muster GmbH · Entwicklung", parsed.userProfile.summaryLine())
+    }
+
+    @Test
+    fun backupManager_parsesLegacySchemaWithoutProfileFields() {
+        val legacyJson = """
+            {
+              "schemaVersion": 1,
+              "appName": "ZeitKonto",
+              "appVersion": "1.3.2",
+              "exportedAtMillis": 1700000300000,
+              "settings": {
+                "defaultSdMinutes": 450,
+                "defaultBreakMinutes": 30,
+                "themeMode": "SYSTEM"
+              },
+              "entries": []
+            }
+        """.trimIndent()
+
+        val result = BackupManager.parseAndValidateBackup(legacyJson)
+        assertTrue(result.isSuccess)
+        val parsed = result.getOrThrow()
+        assertFalse(parsed.userProfile.hasAnyData)
+        assertEquals("", parsed.userProfile.summaryLine())
     }
 
     @Test

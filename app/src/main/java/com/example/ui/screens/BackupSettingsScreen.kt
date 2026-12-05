@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -78,6 +79,7 @@ import com.example.ui.TimeTrackerUiState
 import com.example.ui.backup.AutoBackupUiState
 import com.example.ui.components.AppUpdatesSettingsContent
 import com.example.ui.components.AutoBackupSettingsContent
+import com.example.ui.components.ProfileSettingsContent
 import com.example.ui.theme.LocalZeitKontoColors
 import com.example.ui.update.AppUpdateUiState
 import com.example.util.DateTimeUtils
@@ -101,6 +103,7 @@ fun BackupSettingsScreen(
     onDefaultSdMinutesChange: (Int) -> Unit,
     onDefaultBreakMinutesChange: (Int) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onSaveUserProfile: (String, String, String) -> Unit,
     onToggleAutoUpdateCheck: (Boolean) -> Unit,
     onCheckUpdatesNow: () -> Unit,
     onOpenAvailableUpdate: () -> Unit,
@@ -109,6 +112,7 @@ fun BackupSettingsScreen(
 ) {
     val extended = LocalZeitKontoColors.current
 
+    var profileExpanded by rememberSaveable { mutableStateOf(false) }
     var backupExpanded by rememberSaveable { mutableStateOf(false) }
     var preferencesExpanded by rememberSaveable { mutableStateOf(false) }
     var updatesExpanded by rememberSaveable { mutableStateOf(false) }
@@ -147,6 +151,12 @@ fun BackupSettingsScreen(
         themeLabel
     )
 
+    val profileSubtitle = if (uiState.userProfile.hasAnyData) {
+        uiState.userProfile.summaryLine()
+    } else {
+        stringResource(R.string.settings_group_profile_subtitle_empty)
+    }
+
     val availableRelease = updateState.activeRelease
     val updatesSubtitle = if (availableRelease != null) {
         stringResource(R.string.settings_group_updates_subtitle_available, availableRelease.versionName)
@@ -183,6 +193,22 @@ fun BackupSettingsScreen(
                         color = extended.workAccent
                     )
                 }
+            }
+        }
+
+        item(key = "section_profile") {
+            ExpandableSettingsSection(
+                title = stringResource(R.string.settings_group_profile_title),
+                subtitle = profileSubtitle,
+                icon = Icons.Outlined.Badge,
+                expanded = profileExpanded,
+                onToggle = { profileExpanded = !profileExpanded },
+                headerTestTag = "settings_section_profile_header"
+            ) {
+                ProfileSettingsContent(
+                    profile = uiState.userProfile,
+                    onSave = onSaveUserProfile
+                )
             }
         }
 

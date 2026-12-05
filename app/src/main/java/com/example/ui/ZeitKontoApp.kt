@@ -62,6 +62,7 @@ import com.example.data.local.TimeEntryEntity
 import com.example.data.update.AppUpdateManager
 import com.example.ui.components.ChangelogHistorySheet
 import com.example.ui.components.ClockOutConfirmationSheet
+import com.example.ui.components.ProfileOnboardingDialog
 import com.example.ui.components.SdBookingSheet
 import com.example.ui.components.UpdateDetailsSheet
 import com.example.ui.components.WorkEntrySheet
@@ -157,7 +158,7 @@ fun ZeitKontoApp(
         contract = ActivityResultContracts.CreateDocument("application/pdf")
     ) { uri ->
         if (uri != null) {
-            viewModel.exportMonthlyPdfToUri(context, uri)
+            viewModel.exportReportPdfToUri(context, uri)
         }
     }
 
@@ -357,13 +358,14 @@ fun ZeitKontoApp(
 
                             ZeitKontoTab.MONTH -> MonthReportScreen(
                                 uiState = uiState,
-                                onPreviousMonth = viewModel::selectPreviousMonth,
-                                onNextMonth = viewModel::selectNextMonth,
-                                onResetToCurrentMonth = viewModel::selectCurrentMonth,
+                                onSelectScope = viewModel::setReportScope,
+                                onPreviousPeriod = viewModel::selectPreviousPeriod,
+                                onNextPeriod = viewModel::selectNextPeriod,
+                                onResetToCurrentPeriod = viewModel::selectCurrentPeriod,
                                 onSavePdfClick = {
                                     pdfCreateLauncher.launch(viewModel.buildSuggestedPdfFileName())
                                 },
-                                onSharePdfClick = { viewModel.shareMonthlyPdf(context) },
+                                onSharePdfClick = { viewModel.shareReportPdf(context) },
                                 onEditEntry = { entry -> editingEntry = entry },
                                 modifier = contentModifier
                             )
@@ -393,6 +395,9 @@ fun ZeitKontoApp(
                                 onDefaultSdMinutesChange = viewModel::setDefaultSdMinutes,
                                 onDefaultBreakMinutesChange = viewModel::setDefaultBreakMinutes,
                                 onThemeModeChange = viewModel::setThemeMode,
+                                onSaveUserProfile = { name, company, department ->
+                                    viewModel.saveUserProfile(name, company, department)
+                                },
                                 onToggleAutoUpdateCheck = updateViewModel::setAutoUpdateCheckEnabled,
                                 onCheckUpdatesNow = updateViewModel::checkForUpdateManually,
                                 onOpenAvailableUpdate = updateViewModel::openUpdateSheet,
@@ -548,6 +553,24 @@ fun ZeitKontoApp(
                     installedVersion = updateState.installedVersion,
                     onDismiss = updateViewModel::closeChangelogHistory,
                     onRefresh = updateViewModel::refreshChangelogHistory
+                )
+            }
+
+            val noOtherModalOpen = pendingClockOutMillis == null &&
+                !showManualWorkSheet &&
+                !showSdBookingSheet &&
+                editingEntry == null &&
+                !updateState.showUpdateSheet &&
+                !updateState.changelogHistory.isSheetOpen &&
+                uiState.pendingImport == null
+
+            if (!uiState.isLoading && uiState.shouldShowProfilePrompt && noOtherModalOpen) {
+                ProfileOnboardingDialog(
+                    initialProfile = uiState.userProfile,
+                    onSave = { name, company, department ->
+                        viewModel.saveUserProfile(name, company, department, showSnackbar = true)
+                    },
+                    onSkip = viewModel::dismissProfilePrompt
                 )
             }
         }

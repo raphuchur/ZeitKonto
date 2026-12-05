@@ -9,9 +9,29 @@ import android.graphics.pdf.PdfDocument
 import com.example.data.local.EntrySource
 import com.example.data.local.EntryType
 import com.example.data.local.TimeEntryEntity
+import com.example.data.preferences.UserProfile
 import com.example.util.DateTimeUtils
 import com.example.util.YearMonthKey
 import java.io.ByteArrayOutputStream
+
+enum class PdfReportScope {
+    MONTH,
+    YEAR,
+    ALL
+}
+
+data class ReportPdfData(
+    val scope: PdfReportScope,
+    val periodLabel: String,
+    val entries: List<TimeEntryEntity>,
+    val periodWorkMinutes: Int,
+    val periodSdMinutes: Int,
+    val periodNetMinutes: Int,
+    val cumulativeBalanceAtPeriodEnd: Int,
+    val currentTotalBalance: Int,
+    val userProfile: UserProfile = UserProfile(),
+    val generatedAtMillis: Long = System.currentTimeMillis()
+)
 
 data class MonthlyPdfData(
     val month: YearMonthKey,
@@ -21,6 +41,7 @@ data class MonthlyPdfData(
     val monthNetMinutes: Int,
     val cumulativeBalanceAtMonthEnd: Int,
     val currentTotalBalance: Int,
+    val userProfile: UserProfile = UserProfile(),
     val generatedAtMillis: Long = System.currentTimeMillis()
 )
 
@@ -43,16 +64,34 @@ object MonthlyPdfExporter {
     private val colorSdRow = Color.parseColor("#FFFBEB")
 
     fun generateMonthlyPdfBytes(data: MonthlyPdfData): ByteArray {
+        return generateReportPdfBytes(
+            ReportPdfData(
+                scope = PdfReportScope.MONTH,
+                periodLabel = data.month.formatGermanLabel(),
+                entries = data.entries,
+                periodWorkMinutes = data.monthWorkMinutes,
+                periodSdMinutes = data.monthSdMinutes,
+                periodNetMinutes = data.monthNetMinutes,
+                cumulativeBalanceAtPeriodEnd = data.cumulativeBalanceAtMonthEnd,
+                currentTotalBalance = data.currentTotalBalance,
+                userProfile = data.userProfile,
+                generatedAtMillis = data.generatedAtMillis
+            )
+        )
+    }
+
+    fun generateReportPdfBytes(data: ReportPdfData): ByteArray {
         val document = PdfDocument()
         val sortedEntries = data.entries.sortedWith(
             compareBy<TimeEntryEntity> { it.dateEpochDay }.thenBy { it.createdAtMillis }
         )
 
         val paints = PdfPaints()
+        val hasProfile = data.userProfile.hasAnyData
 
         // First paginate rows so we know total page count for clean "Seite X / Y" footers
         val rows = sortedEntries.map { entry -> buildRowModel(entry, paints.cellBody) }
-        val pages = paginateRows(rows)
+        val pages = paginateRows(rows, hasProfile = hasProfile)
         val totalPages = pages.size.coerceAtLeast(1)
 
         pages.forEachIndexed { pageIndex, pageRows ->
@@ -70,14 +109,14 @@ object MonthlyPdfExporter {
             cursorY = drawTableHeader(canvas, cursorY, paints)
 
             if (pageRows.isEmpty() && pageNumber == 1) {
-                drawEmptyTableMessage(canvas, cursorY, paints)
+                drawEmptyTableMessage(canvas, cursorY, data.scope, paints)
             } else {
                 pageRows.forEachIndexed { rowIdx, row ->
                     cursorY = drawTableRow(canvas, cursorY, row, rowIdx % 2 == 1, paints)
                 }
             }
 
-            drawFooter(canvas, pageNumber, totalPages, data.generatedAtMillis, paints)
+            drawFooter(canvas, pageNumber, totalPages, data.scope, data.generatedAtMillis, paints)
             document.finishPage(page)
         }
 
@@ -130,12 +169,16 @@ object MonthlyPdfExporter {
         )
     }
 
-    private fun paginateRows(rows: List<TableRowModel>): List<List<TableRowModel>> {
+    private fun paginateRows(
+        rows: List<TableRowModel>,
+        hasProfile: Boolean
+    ): List<List<TableRowModel>> {
         if (rows.isEmpty()) return listOf(emptyList())
 
         val result = mutableListOf<List<TableRowModel>>()
         var currentList = mutableListOf<TableRowModel>()
-        var availableHeight = PAGE_HEIGHT - MARGIN_BOTTOM - 266f // First page space after header + KPIs + table header
+        val firstPageTopOffset = if (hasProfile) 308f else 266f
+        var availableHeight = PAGE_HEIGHT - MARGIN_BOTTOM - firstPageTopOffset
         var usedHeight = 0f
 
         for (row in rows) {
@@ -154,7 +197,7 @@ object MonthlyPdfExporter {
 
     private fun drawFirstPageHeaderAndSummary(
         canvas: Canvas,
-        data: MonthlyPdfData,
+        data: ReportPdfData,
         paints: PdfPaints
     ): Float {
         // Top Header Band
@@ -162,12 +205,18 @@ object MonthlyPdfExporter {
         canvas.drawRoundRect(headerRect, 10f, 10f, paints.headerFill)
 
         canvas.drawText("ZeitKonto", MARGIN_H + 18f, 62f, paints.headerTitle)
-        canvas.drawText(
-            "Monatsübersicht · ${data.month.formatGermanLabel()}",
-            MARGIN_H + 18f,
-            84f,
-            paints.headerSubtitle
+
+        val subtitlePrefix = when (data.scope) {
+            PdfReportScope.MONTH -> "Monatsübersicht"
+            PdfReportScope.YEAR -> "Jahresübersicht"
+            PdfReportScope.ALL -> "Gesamtübersicht"
+        }
+        val subtitleText = truncateToWidth(
+            "$subtitlePrefix · ${data.periodLabel}",
+            paints.headerSubtitle,
+            CONTENT_WIDTH - 190f
         )
+        canvas.drawText(subtitleText, MARGIN_H + 18f, 84f, paints.headerSubtitle)
 
         val dateLabel = "Erstellt am ${DateTimeUtils.formatDateTimeGerman(data.generatedAtMillis)}"
         val dateWidth = paints.headerMeta.measureText(dateLabel)
@@ -177,11 +226,29 @@ object MonthlyPdfExporter {
         val badgeWidth = paints.headerMeta.measureText(badgeLabel)
         canvas.drawText(badgeLabel, PAGE_WIDTH - MARGIN_H - 18f - badgeWidth, 82f, paints.headerMeta)
 
+        // Optional User Profile Metadata Band
+        val kpiTop = if (data.userProfile.hasAnyData) {
+            drawProfileBand(canvas, data.userProfile, topY = 116f, paints = paints)
+            162f
+        } else {
+            122f
+        }
+
         // 4 KPI Cards
-        val kpiTop = 122f
         val kpiHeight = 76f
         val gap = 8f
         val cardWidth = (CONTENT_WIDTH - gap * 3) / 4f
+
+        val workLabel = when (data.scope) {
+            PdfReportScope.MONTH -> "Arbeitszeit (Monat)"
+            PdfReportScope.YEAR -> "Arbeitszeit (Jahr)"
+            PdfReportScope.ALL -> "Arbeitszeit (Gesamt)"
+        }
+        val sdLabel = when (data.scope) {
+            PdfReportScope.MONTH -> "SD gebucht (Monat)"
+            PdfReportScope.YEAR -> "SD gebucht (Jahr)"
+            PdfReportScope.ALL -> "SD gebucht (Gesamt)"
+        }
 
         drawKpiBox(
             canvas = canvas,
@@ -189,9 +256,9 @@ object MonthlyPdfExporter {
             top = kpiTop,
             width = cardWidth,
             height = kpiHeight,
-            label = "Arbeitszeit (Monat)",
-            value = DateTimeUtils.formatSignedHoursMinutes(data.monthWorkMinutes, " h"),
-            subValue = DateTimeUtils.formatDecimalHoursGerman(data.monthWorkMinutes),
+            label = workLabel,
+            value = DateTimeUtils.formatSignedHoursMinutes(data.periodWorkMinutes, " h"),
+            subValue = DateTimeUtils.formatDecimalHoursGerman(data.periodWorkMinutes),
             valueColor = colorWork,
             paints = paints
         )
@@ -202,34 +269,56 @@ object MonthlyPdfExporter {
             top = kpiTop,
             width = cardWidth,
             height = kpiHeight,
-            label = "SD gebucht (Monat)",
-            value = if (data.monthSdMinutes > 0) {
-                DateTimeUtils.formatSignedHoursMinutes(-data.monthSdMinutes, " h")
+            label = sdLabel,
+            value = if (data.periodSdMinutes > 0) {
+                DateTimeUtils.formatSignedHoursMinutes(-data.periodSdMinutes, " h")
             } else {
                 "0:00 h"
             },
-            subValue = DateTimeUtils.formatDecimalHoursGerman(data.monthSdMinutes),
-            valueColor = if (data.monthSdMinutes > 0) colorSd else colorMutedText,
+            subValue = DateTimeUtils.formatDecimalHoursGerman(data.periodSdMinutes),
+            valueColor = if (data.periodSdMinutes > 0) colorSd else colorMutedText,
             paints = paints
         )
 
-        drawKpiBox(
-            canvas = canvas,
-            left = MARGIN_H + (cardWidth + gap) * 2,
-            top = kpiTop,
-            width = cardWidth,
-            height = kpiHeight,
-            label = "Monatssaldo",
-            value = DateTimeUtils.formatSignedHoursMinutes(data.monthNetMinutes, " h"),
-            subValue = DateTimeUtils.formatDecimalHoursGerman(data.monthNetMinutes, includeSign = true),
-            valueColor = if (data.monthNetMinutes >= 0) colorPrimary else colorSd,
-            paints = paints
-        )
+        if (data.scope == PdfReportScope.ALL) {
+            val workCount = data.entries.count { it.entryType == EntryType.WORK }
+            val sdCount = data.entries.count { it.entryType == EntryType.SD_BOOKING }
+            drawKpiBox(
+                canvas = canvas,
+                left = MARGIN_H + (cardWidth + gap) * 2,
+                top = kpiTop,
+                width = cardWidth,
+                height = kpiHeight,
+                label = "Buchungen",
+                value = "${data.entries.size}",
+                subValue = "$workCount Arbeit · $sdCount SD",
+                valueColor = colorSlateText,
+                paints = paints
+            )
+        } else {
+            val netLabel = when (data.scope) {
+                PdfReportScope.MONTH -> "Monatssaldo"
+                PdfReportScope.YEAR -> "Jahressaldo"
+                PdfReportScope.ALL -> "Gesamtsaldo"
+            }
+            drawKpiBox(
+                canvas = canvas,
+                left = MARGIN_H + (cardWidth + gap) * 2,
+                top = kpiTop,
+                width = cardWidth,
+                height = kpiHeight,
+                label = netLabel,
+                value = DateTimeUtils.formatSignedHoursMinutes(data.periodNetMinutes, " h"),
+                subValue = DateTimeUtils.formatDecimalHoursGerman(data.periodNetMinutes, includeSign = true),
+                valueColor = if (data.periodNetMinutes >= 0) colorPrimary else colorSd,
+                paints = paints
+            )
+        }
 
-        val totalSub = if (data.cumulativeBalanceAtMonthEnd != data.currentTotalBalance) {
+        val totalSub = if (data.cumulativeBalanceAtPeriodEnd != data.currentTotalBalance) {
             "Aktuell: ${DateTimeUtils.formatSignedHoursMinutes(data.currentTotalBalance, " h")}"
         } else {
-            DateTimeUtils.formatDecimalHoursGerman(data.cumulativeBalanceAtMonthEnd, includeSign = true)
+            DateTimeUtils.formatDecimalHoursGerman(data.cumulativeBalanceAtPeriodEnd, includeSign = true)
         }
         drawKpiBox(
             canvas = canvas,
@@ -238,7 +327,7 @@ object MonthlyPdfExporter {
             width = cardWidth,
             height = kpiHeight,
             label = "Gesamtsaldo",
-            value = DateTimeUtils.formatSignedHoursMinutes(data.cumulativeBalanceAtMonthEnd, " h"),
+            value = DateTimeUtils.formatSignedHoursMinutes(data.cumulativeBalanceAtPeriodEnd, " h"),
             subValue = totalSub,
             valueColor = colorPrimary,
             highlight = true,
@@ -246,7 +335,7 @@ object MonthlyPdfExporter {
         )
 
         // Section Heading
-        val sectionY = 224f
+        val sectionY = kpiTop + kpiHeight + 26f
         canvas.drawText(
             "Einzelbuchungen (${data.entries.size})",
             MARGIN_H,
@@ -254,20 +343,67 @@ object MonthlyPdfExporter {
             paints.sectionHeading
         )
 
-        return 236f
+        return sectionY + 12f
+    }
+
+    private fun drawProfileBand(
+        canvas: Canvas,
+        profile: UserProfile,
+        topY: Float,
+        paints: PdfPaints
+    ) {
+        val fields = buildList {
+            if (profile.name.isNotBlank()) add("NAME" to profile.name.trim())
+            if (profile.company.isNotBlank()) add("UNTERNEHMEN" to profile.company.trim())
+            if (profile.department.isNotBlank()) add("ABTEILUNG" to profile.department.trim())
+        }
+        if (fields.isEmpty()) return
+
+        val bandHeight = 36f
+        val rect = RectF(MARGIN_H, topY, PAGE_WIDTH - MARGIN_H, topY + bandHeight)
+        canvas.drawRoundRect(rect, 7f, 7f, paints.altRowFill)
+        canvas.drawRoundRect(rect, 7f, 7f, paints.kpiStroke)
+
+        val colWidth = CONTENT_WIDTH / fields.size
+        fields.forEachIndexed { index, (label, value) ->
+            val colLeft = MARGIN_H + index * colWidth
+            if (index > 0) {
+                canvas.drawLine(
+                    colLeft,
+                    topY + 7f,
+                    colLeft,
+                    topY + bandHeight - 7f,
+                    paints.borderLine
+                )
+            }
+            val textMaxWidth = (colWidth - 20f).coerceAtLeast(40f)
+            canvas.drawText(label, colLeft + 10f, topY + 13f, paints.profileLabel)
+            canvas.drawText(
+                truncateToWidth(value, paints.profileValue, textMaxWidth),
+                colLeft + 10f,
+                topY + 28f,
+                paints.profileValue
+            )
+        }
     }
 
     private fun drawContinuationHeader(
         canvas: Canvas,
-        data: MonthlyPdfData,
+        data: ReportPdfData,
         paints: PdfPaints
     ): Float {
-        canvas.drawText(
-            "ZeitKonto · Monatsübersicht ${data.month.formatGermanLabel()} (Fortsetzung)",
-            MARGIN_H,
-            52f,
-            paints.sectionHeading
+        val scopeLabel = when (data.scope) {
+            PdfReportScope.MONTH -> "Monatsübersicht ${data.periodLabel}"
+            PdfReportScope.YEAR -> "Jahresübersicht ${data.periodLabel}"
+            PdfReportScope.ALL -> "Gesamtübersicht"
+        }
+        val profilePart = data.userProfile.name.trim().takeIf { it.isNotEmpty() }?.let { " · $it" }.orEmpty()
+        val headerText = truncateToWidth(
+            "ZeitKonto · $scopeLabel$profilePart (Fortsetzung)",
+            paints.sectionHeading,
+            CONTENT_WIDTH
         )
+        canvas.drawText(headerText, MARGIN_H, 52f, paints.sectionHeading)
         canvas.drawLine(MARGIN_H, 62f, PAGE_WIDTH - MARGIN_H, 62f, paints.borderLine)
         return 76f
     }
@@ -294,12 +430,28 @@ object MonthlyPdfExporter {
         )
         canvas.drawRoundRect(rect, 8f, 8f, paints.kpiStroke)
 
-        canvas.drawText(label, left + 10f, top + 19f, paints.kpiLabel)
+        val maxTextWidth = (width - 18f).coerceAtLeast(40f)
+        canvas.drawText(
+            truncateToWidth(label, paints.kpiLabel, maxTextWidth),
+            left + 10f,
+            top + 19f,
+            paints.kpiLabel
+        )
 
         val valuePaint = Paint(paints.kpiValue).apply { color = valueColor }
-        canvas.drawText(value, left + 10f, top + 44f, valuePaint)
+        canvas.drawText(
+            truncateToWidth(value, valuePaint, maxTextWidth),
+            left + 10f,
+            top + 44f,
+            valuePaint
+        )
 
-        canvas.drawText(subValue, left + 10f, top + 62f, paints.kpiSub)
+        canvas.drawText(
+            truncateToWidth(subValue, paints.kpiSub, maxTextWidth),
+            left + 10f,
+            top + 62f,
+            paints.kpiSub
+        )
     }
 
     private fun drawTableHeader(canvas: Canvas, topY: Float, paints: PdfPaints): Float {
@@ -358,9 +510,19 @@ object MonthlyPdfExporter {
         return topY + row.rowHeight
     }
 
-    private fun drawEmptyTableMessage(canvas: Canvas, topY: Float, paints: PdfPaints) {
+    private fun drawEmptyTableMessage(
+        canvas: Canvas,
+        topY: Float,
+        scope: PdfReportScope,
+        paints: PdfPaints
+    ) {
+        val message = when (scope) {
+            PdfReportScope.MONTH -> "Keine Arbeitszeit- oder SD-Buchungen in diesem Monat vorhanden."
+            PdfReportScope.YEAR -> "Keine Arbeitszeit- oder SD-Buchungen in diesem Jahr vorhanden."
+            PdfReportScope.ALL -> "Noch keine Arbeitszeit- oder SD-Buchungen vorhanden."
+        }
         canvas.drawText(
-            "Keine Arbeitszeit- oder SD-Buchungen in diesem Monat vorhanden.",
+            message,
             MARGIN_H + 8f,
             topY + 26f,
             paints.cellMuted
@@ -371,13 +533,19 @@ object MonthlyPdfExporter {
         canvas: Canvas,
         pageNumber: Int,
         totalPages: Int,
+        scope: PdfReportScope,
         generatedAtMillis: Long,
         paints: PdfPaints
     ) {
         val lineY = PAGE_HEIGHT - 34f
         canvas.drawLine(MARGIN_H, lineY, PAGE_WIDTH - MARGIN_H, lineY, paints.borderLine)
 
-        val leftFooter = "ZeitKonto · Monatlicher Nachweis (${DateTimeUtils.formatDateTimeGerman(generatedAtMillis)})"
+        val scopeFooter = when (scope) {
+            PdfReportScope.MONTH -> "Monatlicher Nachweis"
+            PdfReportScope.YEAR -> "Jährlicher Nachweis"
+            PdfReportScope.ALL -> "Gesamtnachweis"
+        }
+        val leftFooter = "ZeitKonto · $scopeFooter (${DateTimeUtils.formatDateTimeGerman(generatedAtMillis)})"
         canvas.drawText(leftFooter, MARGIN_H, PAGE_HEIGHT - 18f, paints.footer)
 
         val rightFooter = "Seite $pageNumber / $totalPages"
@@ -446,6 +614,16 @@ object MonthlyPdfExporter {
             color = Color.parseColor("#CBD5E1")
             textSize = 9.5f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+        }
+        val profileLabel = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = colorMutedText
+            textSize = 7.5f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        }
+        val profileValue = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = colorSlateText
+            textSize = 10f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
         val kpiFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
