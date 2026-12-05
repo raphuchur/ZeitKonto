@@ -76,12 +76,29 @@ fun ClockOutConfirmationSheet(
     initialNote: String,
     defaultBreakMinutes: Int,
     onDismiss: () -> Unit,
-    onConfirm: (grossMinutes: Int, breakMinutes: Int, note: String) -> Unit
+    onConfirm: (
+        startTimeMinutes: Int,
+        endTimeMinutes: Int,
+        grossMinutes: Int,
+        breakMinutes: Int,
+        note: String
+    ) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val computedMinutes = ((endedAtMillis - startedAtMillis).coerceAtLeast(60_000L) / 60_000.0)
         .roundToInt()
         .coerceAtLeast(1)
+
+    val initialStartMinutes = DateTimeUtils.millisToMinutesOfDayLocal(startedAtMillis)
+    val initialEndMinutes = DateTimeUtils.millisToMinutesOfDayLocal(endedAtMillis)
+    val startEpochDay = DateTimeUtils.millisToEpochDayLocal(startedAtMillis)
+    val endEpochDay = DateTimeUtils.millisToEpochDayLocal(endedAtMillis)
+
+    var startMinutes by remember { mutableIntStateOf(initialStartMinutes) }
+    var endMinutes by remember { mutableIntStateOf(initialEndMinutes) }
+    var timesEditedManually by remember { mutableStateOf(false) }
+    var showStartTimePicker by remember { mutableStateOf(false) }
+    var showEndTimePicker by remember { mutableStateOf(false) }
 
     var hoursText by remember { mutableStateOf((computedMinutes / 60).toString()) }
     var minutesText by remember { mutableStateOf((computedMinutes % 60).toString()) }
@@ -94,6 +111,28 @@ fun ClockOutConfirmationSheet(
     val breakMinutes = (breakText.toIntOrNull() ?: 0).coerceAtLeast(0)
     val netMinutes = (grossMinutes - breakMinutes).coerceAtLeast(0)
     val extended = LocalZeitKontoColors.current
+
+    fun syncDurationFromTimes(newStart: Int, newEnd: Int) {
+        val diff = newEnd - newStart
+        if (diff > 0) {
+            hoursText = (diff / 60).toString()
+            minutesText = (diff % 60).toString()
+            errorMessage = null
+        } else {
+            hoursText = "0"
+            minutesText = "0"
+            errorMessage = "Die Ausstempelzeit muss nach der Einstempelzeit liegen."
+        }
+    }
+
+    fun syncEndTimeFromDuration(newHoursText: String, newMinutesText: String) {
+        val h = (newHoursText.toIntOrNull() ?: 0).coerceAtLeast(0)
+        val m = (newMinutesText.toIntOrNull() ?: 0).coerceIn(0, 59)
+        val total = h * 60 + m
+        if (total > 0 && startMinutes + total <= 1439) {
+            endMinutes = startMinutes + total
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -108,42 +147,48 @@ fun ClockOutConfirmationSheet(
                 .padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(
-                text = stringResource(R.string.sheet_clock_out_title),
-                style = MaterialTheme.typography.headlineMedium
-            )
-
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                modifier = Modifier.fillMaxWidth()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                Text(
+                    text = stringResource(R.string.sheet_clock_out_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = DateTimeUtils.formatEpochDayGermanShort(startEpochDay),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.clockout_time_range_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
                 Row(
-                    modifier = Modifier.padding(14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column {
-                        Text(
-                            text = "Erfasster Zeitraum",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "${DateTimeUtils.formatClockTimeMillis(startedAtMillis)} – ${
-                                DateTimeUtils.formatClockTimeMillis(endedAtMillis)
-                            } Uhr",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = JetBrainsMonoFontFamily
-                            )
-                        )
-                    }
-                    Text(
-                        text = DateTimeUtils.formatEpochDayGermanShort(
-                            DateTimeUtils.millisToEpochDayLocal(startedAtMillis)
-                        ),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
+                    TimePickerFieldButton(
+                        label = stringResource(R.string.field_clock_in_time),
+                        minutesOfDay = startMinutes,
+                        onClick = { showStartTimePicker = true },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("clockout_start_time_button")
+                    )
+                    TimePickerFieldButton(
+                        label = stringResource(R.string.field_clock_out_time),
+                        minutesOfDay = endMinutes,
+                        onClick = { showEndTimePicker = true },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("clockout_end_time_button")
                     )
                 }
             }
@@ -154,8 +199,10 @@ fun ClockOutConfirmationSheet(
             ) {
                 OutlinedTextField(
                     value = hoursText,
-                    onValueChange = {
-                        hoursText = it.filter(Char::isDigit).take(2)
+                    onValueChange = { raw ->
+                        val cleaned = raw.filter(Char::isDigit).take(2)
+                        hoursText = cleaned
+                        syncEndTimeFromDuration(cleaned, minutesText)
                         errorMessage = null
                     },
                     label = { Text(stringResource(R.string.field_hours)) },
@@ -167,8 +214,10 @@ fun ClockOutConfirmationSheet(
                 )
                 OutlinedTextField(
                     value = minutesText,
-                    onValueChange = {
-                        minutesText = it.filter(Char::isDigit).take(2)
+                    onValueChange = { raw ->
+                        val cleaned = raw.filter(Char::isDigit).take(2)
+                        minutesText = cleaned
+                        syncEndTimeFromDuration(hoursText, cleaned)
                         errorMessage = null
                     },
                     label = { Text(stringResource(R.string.field_minutes)) },
@@ -232,9 +281,13 @@ fun ClockOutConfirmationSheet(
                 Button(
                     onClick = {
                         when {
-                            grossMinutes <= 0 -> errorMessage = "Bitte eine Dauer größer als 0 Minuten angeben."
-                            breakMinutes > grossMinutes -> errorMessage = "Der Pausenabzug darf nicht größer als die Arbeitszeit sein."
-                            else -> onConfirm(grossMinutes, breakMinutes, note)
+                            timesEditedManually && endMinutes <= startMinutes ->
+                                errorMessage = "Die Ausstempelzeit muss nach der Einstempelzeit liegen."
+                            grossMinutes <= 0 ->
+                                errorMessage = "Bitte eine Dauer größer als 0 Minuten angeben."
+                            breakMinutes > grossMinutes ->
+                                errorMessage = "Der Pausenabzug darf nicht größer als die Arbeitszeit sein."
+                            else -> onConfirm(startMinutes, endMinutes, grossMinutes, breakMinutes, note)
                         }
                     },
                     modifier = Modifier
@@ -246,6 +299,34 @@ fun ClockOutConfirmationSheet(
                 }
             }
         }
+    }
+
+    if (showStartTimePicker) {
+        EntryTimePickerDialog(
+            title = stringResource(R.string.field_clock_in_time),
+            initialMinutesOfDay = startMinutes,
+            onDismiss = { showStartTimePicker = false },
+            onConfirm = { picked ->
+                startMinutes = picked
+                timesEditedManually = true
+                showStartTimePicker = false
+                syncDurationFromTimes(picked, endMinutes)
+            }
+        )
+    }
+
+    if (showEndTimePicker) {
+        EntryTimePickerDialog(
+            title = stringResource(R.string.field_clock_out_time),
+            initialMinutesOfDay = endMinutes,
+            onDismiss = { showEndTimePicker = false },
+            onConfirm = { picked ->
+                endMinutes = picked
+                timesEditedManually = true
+                showEndTimePicker = false
+                syncDurationFromTimes(startMinutes, picked)
+            }
+        )
     }
 }
 

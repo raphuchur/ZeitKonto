@@ -41,7 +41,9 @@ class TimeTrackerRepository(
         endedAtMillis: Long,
         grossMinutes: Int,
         breakMinutes: Int,
-        note: String
+        note: String,
+        startTimeMinutes: Int = DateTimeUtils.millisToMinutesOfDayLocal(startedAtMillis),
+        endTimeMinutes: Int = DateTimeUtils.millisToMinutesOfDayLocal(endedAtMillis)
     ) {
         val safeGross = grossMinutes.coerceAtLeast(1)
         val safeBreak = breakMinutes.coerceIn(0, safeGross)
@@ -55,8 +57,8 @@ class TimeTrackerRepository(
             type = EntryType.WORK.storageValue,
             dateEpochDay = epochDay,
             yearMonth = yearMonth,
-            startTimeMinutes = DateTimeUtils.millisToMinutesOfDayLocal(startedAtMillis),
-            endTimeMinutes = DateTimeUtils.millisToMinutesOfDayLocal(endedAtMillis),
+            startTimeMinutes = startTimeMinutes.coerceIn(0, 1439),
+            endTimeMinutes = endTimeMinutes.coerceIn(0, 1439),
             grossMinutes = safeGross,
             breakMinutes = safeBreak,
             netMinutes = netMinutes,

@@ -203,7 +203,9 @@ class TimeTrackerViewModel(
         endedAtMillis: Long,
         grossMinutes: Int,
         breakMinutes: Int,
-        note: String
+        note: String,
+        startTimeMinutes: Int = DateTimeUtils.millisToMinutesOfDayLocal(startedAtMillis),
+        endTimeMinutes: Int = DateTimeUtils.millisToMinutesOfDayLocal(endedAtMillis)
     ) {
         viewModelScope.launch {
             repository.clockOutAndSave(
@@ -211,7 +213,9 @@ class TimeTrackerViewModel(
                 endedAtMillis = endedAtMillis,
                 grossMinutes = grossMinutes,
                 breakMinutes = breakMinutes,
-                note = note
+                note = note,
+                startTimeMinutes = startTimeMinutes,
+                endTimeMinutes = endTimeMinutes
             )
             val net = (grossMinutes - breakMinutes).coerceAtLeast(0)
             snackbarMessageFlow.value =

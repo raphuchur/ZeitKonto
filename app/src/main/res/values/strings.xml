@@ -40,6 +40,9 @@
     <string name="field_minutes">Minuten</string>
     <string name="field_start_time">Beginn</string>
     <string name="field_end_time">Ende</string>
+    <string name="field_clock_in_time">Eingestempelt</string>
+    <string name="field_clock_out_time">Ausgestempelt</string>
+    <string name="clockout_time_range_label">Ein- &amp; Ausstempelzeit</string>
     <string name="field_break_minutes">Pausenabzug (Minuten)</string>
     <string name="field_note">Notiz (optional)</string>
     <string name="field_note_work_placeholder">z. B. Homeoffice, Kundenbesuch, Projektarbeit…</string>

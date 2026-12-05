@@ -413,13 +413,15 @@ fun ZeitKontoApp(
                     initialNote = activeSession.note,
                     defaultBreakMinutes = uiState.defaultBreakMinutes,
                     onDismiss = { pendingClockOutMillis = null },
-                    onConfirm = { grossMinutes, breakMinutes, note ->
+                    onConfirm = { startTimeMinutes, endTimeMinutes, grossMinutes, breakMinutes, note ->
                         viewModel.clockOutAndSave(
                             startedAtMillis = activeSession.startedAtMillis,
                             endedAtMillis = clockOutMillis,
                             grossMinutes = grossMinutes,
                             breakMinutes = breakMinutes,
-                            note = note
+                            note = note,
+                            startTimeMinutes = startTimeMinutes,
+                            endTimeMinutes = endTimeMinutes
                         )
                         pendingClockOutMillis = null
                     }
