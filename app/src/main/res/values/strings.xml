@@ -184,10 +184,37 @@
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
     <string name="settings_group_about_title">Über ZeitKonto</string>
-    <string name="settings_group_about_subtitle">Version v%1$s · raphuchur/ZeitKonto</string>
+    <string name="settings_group_about_subtitle">Version v%1$s · Anleitung, README &amp; GitHub</string>
+    <string name="about_guide_title">Anleitung &amp; Nutzung</string>
+    <string name="about_guide_subtitle">Stempeluhr, Widget, SD, PDF &amp; Backup</string>
+    <string name="about_guide_sheet_subtitle">So nutzt du ZeitKonto im Alltag</string>
+    <string name="about_readme_title">README</string>
+    <string name="about_readme_subtitle">Projektbeschreibung, Funktionen &amp; Technik</string>
+    <string name="about_readme_sheet_subtitle">ZeitKonto · Projektinformationen</string>
     <string name="about_github_title">GitHub-Repository</string>
     <string name="about_github_repo_label">github.com/raphuchur/ZeitKonto</string>
     <string name="about_open_github_action">Auf GitHub öffnen</string>
+
+    <string name="guide_section_clock_title">Live-Stempeluhr &amp; Benachrichtigung</string>
+    <string name="guide_section_clock_step1">Tippe auf „Einstempeln“, um die laufende Zeiterfassung zu starten – optional direkt mit einer Notiz.</string>
+    <string name="guide_section_clock_step2">Während du eingestempelt bist, zeigt eine stille Benachrichtigung in der Android-Statusleiste Startzeit, laufende Stoppuhr und eine direkte „Ausstempeln“-Aktion.</string>
+    <string name="guide_section_clock_step3">Beim Ausstempeln kannst du Ein- und Ausstempelzeit, Pausenabzug sowie die Notiz vor dem Speichern noch anpassen.</string>
+    <string name="guide_section_widget_title">Homescreen-Widget</string>
+    <string name="guide_section_widget_step1">Halte eine freie Stelle auf dem Startbildschirm gedrückt, wähle „Widgets → ZeitKonto Stempeluhr“ und ziehe das Widget auf die gewünschte Größe (Kompakt, Mittel oder Groß).</string>
+    <string name="guide_section_widget_step2">„Einstempeln“ startet lautlos direkt am Homescreen; „Ausstempeln“ öffnet ZeitKonto unmittelbar im Abschluss-Dialog.</string>
+    <string name="guide_section_entries_title">Manuell erfassen &amp; SD buchen</string>
+    <string name="guide_section_entries_step1">Über „Manuell erfassen“ trägst du Arbeitszeiten nachträglich als Stunden &amp; Minuten oder über Start- &amp; Endzeit inklusive Pausenabzug ein.</string>
+    <string name="guide_section_entries_step2">Mit „SD buchen“ ziehst du abgebaute Zusatzzeit (Standard 7,5 Std., in den Einstellungen änderbar) vom Guthaben ab.</string>
+    <string name="guide_section_entries_step3">Tippe im Verlauf oder auf der Startseite auf eine beliebige Buchung, um sie zu bearbeiten oder zu löschen.</string>
+    <string name="guide_section_reports_title">Berichte &amp; PDF-Export</string>
+    <string name="guide_section_reports_step1">Wechsle im Reiter „Berichte“ oben zwischen Monat, Jahr und Gesamt.</string>
+    <string name="guide_section_reports_step2">Jeder Bericht lässt sich als A4-PDF direkt in der App ansehen (inkl. Zoom), speichern oder teilen.</string>
+    <string name="guide_section_reports_step3">Optional hinterlegte Angaben unter „Einstellungen → Profil &amp; PDF-Angaben“ erscheinen automatisch im Kopf deiner PDF-Exporte.</string>
+    <string name="guide_section_backup_title">Automatisches Backup &amp; Gerätewechsel</string>
+    <string name="guide_section_backup_step1">Wähle unter „Einstellungen → Datensicherung“ einen Ordner für automatische JSON-Backups nach dem GFS-Prinzip (5 aktuell, 7 täglich, 4 wöchentlich, 12 monatlich).</string>
+    <string name="guide_section_backup_step2">Für einen Gerätewechsel kannst du jederzeit ein manuelles JSON-Backup speichern oder teilen und auf dem neuen Gerät wieder importieren.</string>
+    <string name="guide_section_updates_title">App-Updates &amp; Changelog</string>
+    <string name="guide_section_updates_step1">Unter „Einstellungen → App-Updates &amp; Changelog“ prüfst du auf neue GitHub-Releases, liest alle Versionsänderungen nach und installierst signierte Updates ohne Datenverlust.</string>
 
     <!-- App Updates -->
     <string name="update_banner_title">Update verfügbar: v%1$s</string>

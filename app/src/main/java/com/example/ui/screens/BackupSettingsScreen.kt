@@ -28,13 +28,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Share
@@ -80,9 +83,11 @@ import com.example.data.local.ThemeMode
 import com.example.ui.PendingImportPreview
 import com.example.ui.TimeTrackerUiState
 import com.example.ui.backup.AutoBackupUiState
+import com.example.ui.components.AppGuideSheet
 import com.example.ui.components.AppUpdatesSettingsContent
 import com.example.ui.components.AutoBackupSettingsContent
 import com.example.ui.components.ProfileSettingsContent
+import com.example.ui.components.ReadmeViewerSheet
 import com.example.ui.theme.LocalZeitKontoColors
 import com.example.ui.update.AppUpdateUiState
 import com.example.util.DateTimeUtils
@@ -123,6 +128,8 @@ fun BackupSettingsScreen(
     var preferencesExpanded by rememberSaveable { mutableStateOf(false) }
     var updatesExpanded by rememberSaveable { mutableStateOf(false) }
     var aboutExpanded by rememberSaveable { mutableStateOf(false) }
+    var showGuideSheet by rememberSaveable { mutableStateOf(false) }
+    var showReadmeSheet by rememberSaveable { mutableStateOf(false) }
 
     // Surface urgent states automatically so warnings or available updates are never missed
     LaunchedEffect(autoBackupState.isPermissionLost) {
@@ -519,55 +526,37 @@ fun BackupSettingsScreen(
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Surface(
-                        onClick = onOpenGitHubRepo,
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("settings_about_github_row")
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 56.dp)
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Code,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.about_github_title),
-                                    style = MaterialTheme.typography.titleSmall
-                                )
-                                Text(
-                                    text = stringResource(R.string.about_github_repo_label),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-                                contentDescription = stringResource(R.string.about_open_github_action),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
+                    AboutActionRow(
+                        title = stringResource(R.string.about_guide_title),
+                        subtitle = stringResource(R.string.about_guide_subtitle),
+                        leadingIcon = Icons.Outlined.MenuBook,
+                        trailingIcon = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        trailingContentDescription = stringResource(R.string.about_guide_title),
+                        testTag = "settings_about_guide_row",
+                        onClick = { showGuideSheet = true }
+                    )
+
+                    AboutActionRow(
+                        title = stringResource(R.string.about_readme_title),
+                        subtitle = stringResource(R.string.about_readme_subtitle),
+                        leadingIcon = Icons.Outlined.Description,
+                        trailingIcon = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        trailingContentDescription = stringResource(R.string.about_readme_title),
+                        testTag = "settings_about_readme_row",
+                        onClick = { showReadmeSheet = true }
+                    )
+
+                    AboutActionRow(
+                        title = stringResource(R.string.about_github_title),
+                        subtitle = stringResource(R.string.about_github_repo_label),
+                        leadingIcon = Icons.Outlined.Code,
+                        trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew,
+                        trailingContentDescription = stringResource(R.string.about_open_github_action),
+                        testTag = "settings_about_github_row",
+                        onClick = onOpenGitHubRepo
+                    )
                 }
             }
         }
@@ -577,6 +566,19 @@ fun BackupSettingsScreen(
         }
     }
 
+    if (showGuideSheet) {
+        AppGuideSheet(
+            onDismiss = { showGuideSheet = false }
+        )
+    }
+
+    if (showReadmeSheet) {
+        ReadmeViewerSheet(
+            onDismiss = { showReadmeSheet = false },
+            onOpenOnGitHub = onOpenGitHubRepo
+        )
+    }
+
     uiState.pendingImport?.let { preview ->
         ImportPreviewDialog(
             preview = preview,
@@ -584,6 +586,65 @@ fun BackupSettingsScreen(
             onReplace = onConfirmImportReplace,
             onDismiss = onDismissImportPreview
         )
+    }
+}
+
+@Composable
+private fun AboutActionRow(
+    title: String,
+    subtitle: String,
+    leadingIcon: ImageVector,
+    trailingIcon: ImageVector,
+    trailingContentDescription: String,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(testTag)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(
+                imageVector = trailingIcon,
+                contentDescription = trailingContentDescription,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
     }
 }
 

@@ -6,6 +6,16 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) 
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-05
+
+### Geändert
+- **Neues App-Symbol:** ZeitKonto nutzt nun ein modernes, blaues **Stempeluhr**-Symbol (adaptives Launcher-Icon inklusive runder und hochauflösender Varianten für alle Bildschirmgrößen).
+
+## [2.1.0] - 2026-12-05
+
+### Hinzugefügt
+- **Anleitung & README in „Über ZeitKonto“:** Unter *Einstellungen → Über ZeitKonto* stehen nun eine strukturierte **Anleitung & Nutzung** zu allen App-Funktionen (Stempeluhr, Benachrichtigung, Homescreen-Widget, SD-Buchung, PDF-Berichte, GFS-Backup & Updates) sowie die formatierte **README** direkt offline in der App zur Verfügung.
+
 ## [2.0.1] - 2026-12-05
 
 ### Hinzugefügt

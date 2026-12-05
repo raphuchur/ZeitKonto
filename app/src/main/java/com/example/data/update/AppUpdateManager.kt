@@ -119,6 +119,26 @@ class AppUpdateManager(
 
         val LOCAL_FALLBACK_CHANGELOG: List<ReleaseChangelogEntry> = listOf(
             ReleaseChangelogEntry(
+                versionName = "2.1.1",
+                tagName = "v2.1.1",
+                title = "ZeitKonto v2.1.1",
+                publishedDateFormatted = "05.12.2026",
+                releaseNotes = """
+                    ### Geändert
+                    - **Neues App-Symbol:** Modernes, blaues **Stempeluhr**-Icon als adaptives Launcher-Symbol (inklusive runder und hochauflösender Varianten).
+                """.trimIndent()
+            ),
+            ReleaseChangelogEntry(
+                versionName = "2.1.0",
+                tagName = "v2.1.0",
+                title = "ZeitKonto v2.1.0",
+                publishedDateFormatted = "05.12.2026",
+                releaseNotes = """
+                    ### Hinzugefügt
+                    - **Anleitung & README in „Über ZeitKonto“:** Strukturierte Nutzungsanleitung zu Stempeluhr, Widget, SD-Buchung, PDF-Berichten, Backup & Updates sowie die formatierte **README** direkt offline in den Einstellungen abrufbar.
+                """.trimIndent()
+            ),
+            ReleaseChangelogEntry(
                 versionName = "2.0.1",
                 tagName = "v2.0.1",
                 title = "ZeitKonto v2.0.1",
