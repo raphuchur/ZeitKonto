@@ -482,6 +482,13 @@ fun ZeitKontoApp(
                                 onCheckUpdatesNow = updateViewModel::checkForUpdateManually,
                                 onOpenAvailableUpdate = updateViewModel::openUpdateSheet,
                                 onOpenChangelogHistory = updateViewModel::openChangelogHistory,
+                                onOpenGitHubRepo = {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdateManager.GITHUB_REPO_URL))
+                                        )
+                                    }
+                                },
                                 modifier = contentModifier
                             )
                         }

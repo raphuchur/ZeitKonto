@@ -6,6 +6,14 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) 
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-05
+
+### Hinzugefügt
+- **GitHub-Repository-Link in „Über ZeitKonto“:** Neuer ausklappbarer Bereich *Über ZeitKonto* in den Einstellungen mit installierter Versionsnummer und direkter Verlinkung zum GitHub-Repository (`github.com/raphuchur/ZeitKonto`).
+
+### Geändert
+- **Aufgeräumtere Oberfläche & PDF-Kopfzeile:** Das „100 % lokal“-Banner in den Einstellungen, die Unterzeile „Rein lokale Zeiterfassung“ im PDF-Kopf sowie nicht funktionale Hinweistexte wurden entfernt.
+
 ## [2.0.0] - 2026-12-05
 
 ### Hinzugefügt

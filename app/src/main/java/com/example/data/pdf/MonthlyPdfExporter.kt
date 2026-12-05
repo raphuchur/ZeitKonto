@@ -222,10 +222,6 @@ object MonthlyPdfExporter {
         val dateWidth = paints.headerMeta.measureText(dateLabel)
         canvas.drawText(dateLabel, PAGE_WIDTH - MARGIN_H - 18f - dateWidth, 62f, paints.headerMeta)
 
-        val badgeLabel = "Rein lokale Zeiterfassung"
-        val badgeWidth = paints.headerMeta.measureText(badgeLabel)
-        canvas.drawText(badgeLabel, PAGE_WIDTH - MARGIN_H - 18f - badgeWidth, 82f, paints.headerMeta)
-
         // Optional User Profile Metadata Band
         val kpiTop = if (data.userProfile.hasAnyData) {
             drawProfileBand(canvas, data.userProfile, topY = 116f, paints = paints)

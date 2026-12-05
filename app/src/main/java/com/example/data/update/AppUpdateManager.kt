@@ -101,6 +101,8 @@ class AppUpdateManager(
             "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/releases/latest"
         const val RELEASES_LIST_API_URL =
             "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/releases?per_page=20"
+        const val GITHUB_REPO_URL =
+            "https://github.com/$GITHUB_OWNER/$GITHUB_REPO"
         const val RELEASES_WEB_URL =
             "https://github.com/$GITHUB_OWNER/$GITHUB_REPO/releases/latest"
         const val DAILY_CHECK_INTERVAL_MILLIS = 24L * 60L * 60L * 1000L
@@ -116,6 +118,19 @@ class AppUpdateManager(
         )
 
         val LOCAL_FALLBACK_CHANGELOG: List<ReleaseChangelogEntry> = listOf(
+            ReleaseChangelogEntry(
+                versionName = "2.0.1",
+                tagName = "v2.0.1",
+                title = "ZeitKonto v2.0.1",
+                publishedDateFormatted = "05.12.2026",
+                releaseNotes = """
+                    ### Hinzugefügt
+                    - **GitHub-Repository-Link in „Über ZeitKonto“:** Neuer ausklappbarer Bereich in den Einstellungen mit Versionsanzeige und direktem Link zu `github.com/raphuchur/ZeitKonto`.
+
+                    ### Geändert
+                    - **Aufgeräumtere Oberfläche & PDF-Kopfzeile:** Das „100 % lokal“-Banner in den Einstellungen, die Unterzeile „Rein lokale Zeiterfassung“ im PDF-Kopf sowie nicht funktionale Hinweistexte wurden entfernt.
+                """.trimIndent()
+            ),
             ReleaseChangelogEntry(
                 versionName = "2.0.0",
                 tagName = "v2.0.0",

@@ -96,7 +96,6 @@
     <string name="pdf_card_title_all">Gesamtübersicht als PDF (A4)</string>
     <string name="pdf_card_desc_all">Enthält sämtliche erfassten Arbeitszeiten, SD-Buchungen und den Gesamtsaldo.</string>
     <string name="pdf_profile_preview">PDF-Kopfzeile: %1$s</string>
-    <string name="pdf_profile_empty_hint">Optional: Name, Unternehmen &amp; Abteilung unter Einstellungen für die PDF-Kopfzeile hinterlegen.</string>
     <string name="action_pdf_preview">PDF ansehen</string>
     <string name="action_pdf_save">PDF speichern</string>
     <string name="action_pdf_share">PDF teilen</string>
@@ -118,10 +117,9 @@
 
     <!-- Backup & Settings -->
     <string name="backup_title">Einstellungen</string>
-    <string name="backup_privacy_badge">100 % lokal – keine Cloud, kein Login</string>
     <string name="settings_group_profile_title">Profil &amp; PDF-Angaben</string>
     <string name="settings_group_profile_subtitle_empty">Optional – für PDF-Kopfzeile</string>
-    <string name="profile_settings_desc">Alle Felder sind freiwillig und werden ausschließlich lokal gespeichert. Ausgefüllte Angaben erscheinen übersichtlich im Kopf deiner PDF-Exporte.</string>
+    <string name="profile_settings_desc">Freiwillige Angaben, die im Kopf deiner PDF-Exporte erscheinen.</string>
     <string name="profile_field_name">Name (optional)</string>
     <string name="profile_field_name_placeholder">z. B. Max Mustermann</string>
     <string name="profile_field_company">Unternehmen (optional)</string>
@@ -130,7 +128,7 @@
     <string name="profile_field_department_placeholder">z. B. Entwicklung</string>
     <string name="profile_action_clear">Leeren</string>
     <string name="profile_prompt_title">Angaben für PDF-Exporte</string>
-    <string name="profile_prompt_desc">Möchtest du Name, Unternehmen oder Abteilung für deine PDF-Nachweise hinterlegen? Alle Angaben sind komplett optional, bleiben rein lokal auf deinem Gerät und lassen sich jederzeit unter Einstellungen anpassen.</string>
+    <string name="profile_prompt_desc">Optional kannst du Name, Unternehmen oder Abteilung für deine PDF-Nachweise hinterlegen. Änderungen sind jederzeit in den Einstellungen möglich.</string>
     <string name="profile_prompt_skip">Überspringen</string>
     <string name="settings_group_backup_title">Datensicherung</string>
     <string name="settings_group_backup_subtitle_auto">Auto-Backup aktiv · %1$d Kopien (GFS)</string>
@@ -185,8 +183,11 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
-    <string name="about_section_title">Über ZeitKonto</string>
-    <string name="about_ai_notice">Rein privates, mit KI erstelltes Open-Source-Projekt (v%1$s). Alle Daten bleiben lokal auf deinem Gerät.</string>
+    <string name="settings_group_about_title">Über ZeitKonto</string>
+    <string name="settings_group_about_subtitle">Version v%1$s · raphuchur/ZeitKonto</string>
+    <string name="about_github_title">GitHub-Repository</string>
+    <string name="about_github_repo_label">github.com/raphuchur/ZeitKonto</string>
+    <string name="about_open_github_action">Auf GitHub öffnen</string>
 
     <!-- App Updates -->
     <string name="update_banner_title">Update verfügbar: v%1$s</string>
