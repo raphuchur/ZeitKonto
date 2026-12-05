@@ -68,6 +68,7 @@ import com.example.ui.screens.BackupSettingsScreen
 import com.example.ui.screens.ClockScreen
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.MonthReportScreen
+import com.example.ui.backup.AutoBackupViewModel
 import com.example.ui.theme.ZeitKontoTheme
 import com.example.ui.update.AppUpdateViewModel
 
@@ -112,10 +113,12 @@ private enum class ZeitKontoTab(
 @Composable
 fun ZeitKontoApp(
     viewModel: TimeTrackerViewModel,
-    updateViewModel: AppUpdateViewModel
+    updateViewModel: AppUpdateViewModel,
+    autoBackupViewModel: AutoBackupViewModel
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val updateState by updateViewModel.uiState.collectAsStateWithLifecycle()
+    val autoBackupState by autoBackupViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val snackbarHostState = remember { SnackbarHostState() }
@@ -128,12 +131,14 @@ fun ZeitKontoApp(
 
     LaunchedEffect(Unit) {
         updateViewModel.runDailyCheckIfDue(context)
+        autoBackupViewModel.runDailyBackupIfDue()
     }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 updateViewModel.refreshInstallPermissionState(context)
+                autoBackupViewModel.refreshPermissionState()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -175,6 +180,14 @@ fun ZeitKontoApp(
         }
     }
 
+    val autoBackupFolderLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { treeUri ->
+        if (treeUri != null) {
+            autoBackupViewModel.onFolderSelected(treeUri)
+        }
+    }
+
     LaunchedEffect(uiState.snackbarMessage) {
         val message = uiState.snackbarMessage
         if (message != null) {
@@ -188,6 +201,14 @@ fun ZeitKontoApp(
         if (message != null) {
             snackbarHostState.showSnackbar(message)
             updateViewModel.consumeSnackbar()
+        }
+    }
+
+    LaunchedEffect(autoBackupState.snackbarMessage) {
+        val message = autoBackupState.snackbarMessage
+        if (message != null) {
+            snackbarHostState.showSnackbar(message)
+            autoBackupViewModel.consumeSnackbar()
         }
     }
 
@@ -349,6 +370,13 @@ fun ZeitKontoApp(
                             ZeitKontoTab.BACKUP -> BackupSettingsScreen(
                                 uiState = uiState,
                                 updateState = updateState,
+                                autoBackupState = autoBackupState,
+                                onPickAutoBackupFolder = {
+                                    autoBackupFolderLauncher.launch(null)
+                                },
+                                onToggleAutoBackup = autoBackupViewModel::setAutoBackupEnabled,
+                                onRunAutoBackupNow = autoBackupViewModel::runBackupNow,
+                                onClearAutoBackupFolder = autoBackupViewModel::clearConfiguredFolder,
                                 onSaveBackupClick = {
                                     backupCreateLauncher.launch(viewModel.buildSuggestedBackupFileName())
                                 },

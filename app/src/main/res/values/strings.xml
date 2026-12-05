@@ -107,6 +107,24 @@
     <string name="backup_export_success">JSON-Backup erfolgreich gespeichert.</string>
     <string name="backup_import_success">Import abgeschlossen: %1$d Einträge übernommen.</string>
     <string name="backup_error_prefix">Backup-Fehler: %1$s</string>
+
+    <!-- Automatic Local Folder Backup -->
+    <string name="auto_backup_title">Automatisches Backup</string>
+    <string name="auto_backup_subtitle">Nach jeder Änderung &amp; täglich • max. %1$d Dateien</string>
+    <string name="auto_backup_empty_desc">Wähle einen lokalen Ordner (z. B. Downloads/ZeitKonto). ZeitKonto schreibt nach jeder Änderung und täglich automatisch ein JSON-Backup und behält die %1$d neuesten Sicherungen.</string>
+    <string name="auto_backup_default_folder_label">Gewählter Ordner</string>
+    <string name="auto_backup_last_run">Letztes Auto-Backup: %1$s</string>
+    <string name="auto_backup_never_run">Noch kein automatisches Backup erstellt</string>
+    <string name="auto_backup_retention_status">Gespeicherte Auto-Backups: %1$d / %2$d</string>
+    <string name="auto_backup_action_pick_folder">Backup-Ordner wählen</string>
+    <string name="auto_backup_action_change_folder">Ordner ändern</string>
+    <string name="auto_backup_action_reselect_folder">Ordner neu wählen</string>
+    <string name="auto_backup_action_clear_folder">Entfernen</string>
+    <string name="auto_backup_action_run_now">Jetzt sichern</string>
+    <string name="auto_backup_running">Sicherung läuft…</string>
+    <string name="auto_backup_permission_lost_title">Ordnerzugriff abgelaufen</string>
+    <string name="auto_backup_permission_lost_body">Android hat die Schreibfreigabe für diesen Ordner aufgehoben. Wähle den Ordner kurz neu aus, um automatische Backups fortzusetzen.</string>
+
     <string name="settings_section_title">Standardwerte &amp; Darstellung</string>
     <string name="settings_default_sd">Standard-SD-Abzug</string>
     <string name="settings_default_break">Standard-Pausenabzug</string>

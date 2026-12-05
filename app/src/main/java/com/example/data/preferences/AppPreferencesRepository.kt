@@ -31,7 +31,12 @@ data class AppPreferences(
     val lastBackupMillis: Long? = null,
     val autoUpdateCheckEnabled: Boolean = true,
     val lastUpdateCheckMillis: Long? = null,
-    val dismissedUpdateVersion: String? = null
+    val dismissedUpdateVersion: String? = null,
+    val autoBackupEnabled: Boolean = false,
+    val autoBackupTreeUri: String? = null,
+    val autoBackupFolderLabel: String? = null,
+    val lastAutoBackupMillis: Long? = null,
+    val lastAutoBackupCount: Int = 0
 )
 
 class AppPreferencesRepository(private val context: Context) {
@@ -46,6 +51,11 @@ class AppPreferencesRepository(private val context: Context) {
         val AUTO_UPDATE_CHECK_ENABLED = booleanPreferencesKey("auto_update_check_enabled")
         val LAST_UPDATE_CHECK_MILLIS = longPreferencesKey("last_update_check_millis")
         val DISMISSED_UPDATE_VERSION = stringPreferencesKey("dismissed_update_version")
+        val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
+        val AUTO_BACKUP_TREE_URI = stringPreferencesKey("auto_backup_tree_uri")
+        val AUTO_BACKUP_FOLDER_LABEL = stringPreferencesKey("auto_backup_folder_label")
+        val LAST_AUTO_BACKUP_MILLIS = longPreferencesKey("last_auto_backup_millis")
+        val LAST_AUTO_BACKUP_COUNT = intPreferencesKey("last_auto_backup_count")
     }
 
     val preferencesFlow: Flow<AppPreferences> = context.zeitKontoDataStore.data.map { prefs ->
@@ -63,7 +73,12 @@ class AppPreferencesRepository(private val context: Context) {
             lastBackupMillis = prefs[Keys.LAST_BACKUP_MILLIS],
             autoUpdateCheckEnabled = prefs[Keys.AUTO_UPDATE_CHECK_ENABLED] ?: true,
             lastUpdateCheckMillis = prefs[Keys.LAST_UPDATE_CHECK_MILLIS],
-            dismissedUpdateVersion = prefs[Keys.DISMISSED_UPDATE_VERSION]
+            dismissedUpdateVersion = prefs[Keys.DISMISSED_UPDATE_VERSION],
+            autoBackupEnabled = prefs[Keys.AUTO_BACKUP_ENABLED] ?: false,
+            autoBackupTreeUri = prefs[Keys.AUTO_BACKUP_TREE_URI],
+            autoBackupFolderLabel = prefs[Keys.AUTO_BACKUP_FOLDER_LABEL],
+            lastAutoBackupMillis = prefs[Keys.LAST_AUTO_BACKUP_MILLIS],
+            lastAutoBackupCount = (prefs[Keys.LAST_AUTO_BACKUP_COUNT] ?: 0).coerceAtLeast(0)
         )
     }
 
@@ -132,6 +147,37 @@ class AppPreferencesRepository(private val context: Context) {
             } else {
                 prefs[Keys.DISMISSED_UPDATE_VERSION] = version
             }
+        }
+    }
+
+    suspend fun setAutoBackupEnabled(enabled: Boolean) {
+        context.zeitKontoDataStore.edit { prefs ->
+            prefs[Keys.AUTO_BACKUP_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setAutoBackupFolder(treeUri: String, folderLabel: String, enable: Boolean = true) {
+        context.zeitKontoDataStore.edit { prefs ->
+            prefs[Keys.AUTO_BACKUP_TREE_URI] = treeUri
+            prefs[Keys.AUTO_BACKUP_FOLDER_LABEL] = folderLabel
+            prefs[Keys.AUTO_BACKUP_ENABLED] = enable
+        }
+    }
+
+    suspend fun clearAutoBackupFolder() {
+        context.zeitKontoDataStore.edit { prefs ->
+            prefs.remove(Keys.AUTO_BACKUP_TREE_URI)
+            prefs.remove(Keys.AUTO_BACKUP_FOLDER_LABEL)
+            prefs[Keys.AUTO_BACKUP_ENABLED] = false
+            prefs[Keys.LAST_AUTO_BACKUP_COUNT] = 0
+        }
+    }
+
+    suspend fun recordAutoBackupResult(timestampMillis: Long, keptCount: Int) {
+        context.zeitKontoDataStore.edit { prefs ->
+            prefs[Keys.LAST_AUTO_BACKUP_MILLIS] = timestampMillis
+            prefs[Keys.LAST_AUTO_BACKUP_COUNT] = keptCount.coerceAtLeast(0)
+            prefs[Keys.LAST_BACKUP_MILLIS] = timestampMillis
         }
     }
 

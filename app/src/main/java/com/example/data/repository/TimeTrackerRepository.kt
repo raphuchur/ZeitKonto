@@ -213,4 +213,16 @@ class TimeTrackerRepository(
 
     suspend fun setDismissedUpdateVersion(version: String?) =
         preferences.setDismissedUpdateVersion(version)
+
+    suspend fun setAutoBackupEnabled(enabled: Boolean) =
+        preferences.setAutoBackupEnabled(enabled)
+
+    suspend fun setAutoBackupFolder(treeUri: String, folderLabel: String, enable: Boolean = true) =
+        preferences.setAutoBackupFolder(treeUri = treeUri, folderLabel = folderLabel, enable = enable)
+
+    suspend fun clearAutoBackupFolder() =
+        preferences.clearAutoBackupFolder()
+
+    suspend fun recordAutoBackupResult(timestampMillis: Long, keptCount: Int) =
+        preferences.recordAutoBackupResult(timestampMillis = timestampMillis, keptCount = keptCount)
 }

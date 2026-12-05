@@ -26,7 +26,7 @@ Die jeweils neueste **signierte Release-APK** steht direkt auf der **[GitHub-Rel
 - **Manuelle Zeiteinträge:** Erfassung über **Stunden & Minuten** oder **Start- & Endzeit**, inklusive **anpassbarem Pausenabzug** und **Notiz**.
 - **SD buchen:** Eigene Buchungsaktion zum Abziehen von Überstunden beim Übertrag in die Firmen-Zeiterfassung – standardmäßig **7,5 Stunden**, jederzeit frei anpassbar.
 - **Monatliche Übersicht & A4-PDF-Export:** Monatsweise Auswertung mit Einzelliste aller Arbeitszeiten, allen SD-Buchungen, Monatssaldo sowie Gesamtsaldo. Direkt als A4-PDF speicherbar oder teilbar (ohne Speicherberechtigungen).
-- **100 % Lokal & JSON-Backup (Export / Import):** Keine Cloud, kein Login, keine Server für deine Zeitdaten. Vollständiger JSON-Export und -Import (wahlweise *Zusammenführen* oder *Vollständig ersetzen*) für eigene Backups und den Gerätewechsel.
+- **100 % Lokal & Automatisches JSON-Backup (Export / Import):** Keine Cloud, kein Login, keine Server für deine Zeitdaten. Optionales **automatisches lokales Ordner-Backup** (nach jeder Änderung & täglich, Rotation der letzten 7 Sicherungen via Android Storage Access Framework) sowie manueller JSON-Export und -Import (*Zusammenführen* oder *Vollständig ersetzen*) für Gerätewechsel.
 - **In-App Auto-Update:** Tägliche (abschaltbare) und manuelle Prüfung auf neue signierte GitHub-Releases von `raphuchur/ZeitKonto` mit Startseiten-Banner, Changelog-Vorschau, Download-Fortschritt und direktem Start des Android-Installers.
 - **Modernes Design:** Material Design 3 in Schieferblau mit Hell-, Dunkel- und Systemmodus.
 

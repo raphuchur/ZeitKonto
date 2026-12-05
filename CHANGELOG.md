@@ -6,6 +6,17 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-05
+
+### Hinzugefügt
+- **Automatisches lokales JSON-Backup:** Einmalige Auswahl eines lokalen Zielordners über Androids Storage Access Framework (ohne breite Speicherberechtigungen und ohne Cloud-Anbindung).
+- **Auslöser nach jeder Änderung & täglich:** Sichert automatisch nach jeder neuen, geänderten oder gelöschten Buchung (kurz entprellt) sowie zusätzlich einmal täglich beim App-Start.
+- **Automatische 7-Dateien-Rotation:** Behält stets die 7 neuesten `ZeitKonto_AutoBackup_*.json`-Dateien im gewählten Ordner und bereinigt ältere Auto-Backups erst nach erfolgreichem Schreiben der neuen Sicherung; fremde Dateien bleiben unberührt.
+- **Auto-Backup-Statuskarte:** Ein-/Aus-Schalter, Ordneranzeige, Zeitstempel, Zähler (`X / 7`), Sofort-Sichern-Button und klare Wiederherstellung bei entzogener Ordner-Freigabe.
+
+### Geändert
+- **Kein Android-System-Backup:** `android:allowBackup` wurde deaktiviert, da Androids Cloud-Gerätesicherung bei Sideload-APKs außerhalb des Play Stores nicht zuverlässig wiederherstellt; die Datensicherung erfolgt vollständig transparent und lokal per JSON.
+
 ## [1.1.0] - 2026-12-05
 
 ### Hinzugefügt

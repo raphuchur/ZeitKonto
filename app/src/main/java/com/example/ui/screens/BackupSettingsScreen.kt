@@ -48,7 +48,9 @@ import com.example.R
 import com.example.data.local.ThemeMode
 import com.example.ui.PendingImportPreview
 import com.example.ui.TimeTrackerUiState
+import com.example.ui.backup.AutoBackupUiState
 import com.example.ui.components.AppUpdatesSettingsCard
+import com.example.ui.components.AutoBackupSettingsCard
 import com.example.ui.theme.LocalZeitKontoColors
 import com.example.ui.update.AppUpdateUiState
 import com.example.util.DateTimeUtils
@@ -58,6 +60,11 @@ import com.example.util.DateTimeUtils
 fun BackupSettingsScreen(
     uiState: TimeTrackerUiState,
     updateState: AppUpdateUiState,
+    autoBackupState: AutoBackupUiState,
+    onPickAutoBackupFolder: () -> Unit,
+    onToggleAutoBackup: (Boolean) -> Unit,
+    onRunAutoBackupNow: () -> Unit,
+    onClearAutoBackupFolder: () -> Unit,
     onSaveBackupClick: () -> Unit,
     onShareBackupClick: () -> Unit,
     onImportBackupClick: () -> Unit,
@@ -103,6 +110,16 @@ fun BackupSettingsScreen(
                     )
                 }
             }
+        }
+
+        item(key = "auto_backup_card") {
+            AutoBackupSettingsCard(
+                state = autoBackupState,
+                onPickFolder = onPickAutoBackupFolder,
+                onToggleEnabled = onToggleAutoBackup,
+                onRunBackupNow = onRunAutoBackupNow,
+                onClearFolder = onClearAutoBackupFolder
+            )
         }
 
         item(key = "backup_card") {
