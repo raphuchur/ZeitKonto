@@ -32,7 +32,7 @@
 
 ## Lokaler Build & Tests
 
-Voraussetzungen: JDK 17+ und Android SDK (API 36).
+Voraussetzungen: JDK 21+ und Android SDK (API 36).
 
 ```bash
 # Unit-Tests ausführen
