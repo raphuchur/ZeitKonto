@@ -7,9 +7,11 @@ import androidx.lifecycle.viewModelScope
 import com.example.BuildConfig
 import com.example.data.repository.TimeTrackerRepository
 import com.example.data.update.AppUpdateManager
+import com.example.data.update.ReleaseChangelogEntry
 import com.example.data.update.ReleaseUpdateInfo
 import com.example.data.update.UpdateCheckResult
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 sealed class UpdateStatus {
@@ -49,6 +52,13 @@ sealed class UpdateStatus {
     ) : UpdateStatus()
 }
 
+data class ChangelogHistoryState(
+    val isSheetOpen: Boolean = false,
+    val isLoading: Boolean = false,
+    val entries: List<ReleaseChangelogEntry> = AppUpdateManager.LOCAL_FALLBACK_CHANGELOG,
+    val isOfflineFallback: Boolean = true
+)
+
 data class AppUpdateUiState(
     val installedVersion: String = BuildConfig.VERSION_NAME,
     val autoUpdateCheckEnabled: Boolean = true,
@@ -57,7 +67,8 @@ data class AppUpdateUiState(
     val status: UpdateStatus = UpdateStatus.Idle,
     val showUpdateSheet: Boolean = false,
     val pendingInstallFile: File? = null,
-    val snackbarMessage: String? = null
+    val snackbarMessage: String? = null,
+    val changelogHistory: ChangelogHistoryState = ChangelogHistoryState()
 ) {
     val activeRelease: ReleaseUpdateInfo?
         get() = when (val s = status) {
@@ -87,27 +98,52 @@ class AppUpdateViewModel(
     private val showUpdateSheetFlow = MutableStateFlow(false)
     private val pendingInstallFileFlow = MutableStateFlow<File?>(null)
     private val snackbarMessageFlow = MutableStateFlow<String?>(null)
+    private val changelogHistoryFlow = MutableStateFlow(ChangelogHistoryState())
 
     private var hasTriggeredDailyCheck = false
+    private var hasFetchedRemoteHistory = false
     private var checkJob: Job? = null
     private var downloadJob: Job? = null
+    private var historyJob: Job? = null
 
-    val uiState: StateFlow<AppUpdateUiState> = combine(
-        repository.preferencesFlow,
+    private data class CoreUpdateState(
+        val status: UpdateStatus,
+        val showSheet: Boolean,
+        val pendingInstall: File?,
+        val snackbar: String?,
+        val history: ChangelogHistoryState
+    )
+
+    private val coreStateFlow = combine(
         statusFlow,
         showUpdateSheetFlow,
         pendingInstallFileFlow,
-        snackbarMessageFlow
-    ) { prefs, status, showSheet, pendingInstall, snackbar ->
+        snackbarMessageFlow,
+        changelogHistoryFlow
+    ) { status, showSheet, pendingInstall, snackbar, history ->
+        CoreUpdateState(
+            status = status,
+            showSheet = showSheet,
+            pendingInstall = pendingInstall,
+            snackbar = snackbar,
+            history = history
+        )
+    }
+
+    val uiState: StateFlow<AppUpdateUiState> = combine(
+        repository.preferencesFlow,
+        coreStateFlow
+    ) { prefs, core ->
         AppUpdateUiState(
             installedVersion = BuildConfig.VERSION_NAME,
             autoUpdateCheckEnabled = prefs.autoUpdateCheckEnabled,
             lastUpdateCheckMillis = prefs.lastUpdateCheckMillis,
             dismissedUpdateVersion = prefs.dismissedUpdateVersion,
-            status = status,
-            showUpdateSheet = showSheet,
-            pendingInstallFile = pendingInstall,
-            snackbarMessage = snackbar
+            status = core.status,
+            showUpdateSheet = core.showSheet,
+            pendingInstallFile = core.pendingInstall,
+            snackbarMessage = core.snackbar,
+            changelogHistory = core.history
         )
     }.stateIn(
         scope = viewModelScope,
@@ -118,9 +154,12 @@ class AppUpdateViewModel(
     fun runDailyCheckIfDue(context: Context) {
         if (hasTriggeredDailyCheck) return
         hasTriggeredDailyCheck = true
+        val appContext = context.applicationContext
 
         viewModelScope.launch {
-            AppUpdateManager.cleanupCachedUpdates(context.applicationContext)
+            withContext(Dispatchers.IO) {
+                AppUpdateManager.cleanupAppCaches(appContext)
+            }
             val prefs = repository.getPreferencesSnapshot()
             if (AppUpdateManager.shouldRunDailyCheck(
                     autoEnabled = prefs.autoUpdateCheckEnabled,
@@ -141,10 +180,19 @@ class AppUpdateViewModel(
         checkJob?.cancel()
         checkJob = viewModelScope.launch {
             statusFlow.value = UpdateStatus.Checking(isManual = isManual)
-            val result = updateManager.checkForUpdate(BuildConfig.VERSION_NAME)
+            val fetchResult = updateManager.fetchReleasesAndCheckUpdate(BuildConfig.VERSION_NAME)
             val now = System.currentTimeMillis()
 
-            when (result) {
+            if (fetchResult.allReleases.isNotEmpty()) {
+                hasFetchedRemoteHistory = true
+                changelogHistoryFlow.value = changelogHistoryFlow.value.copy(
+                    entries = fetchResult.allReleases,
+                    isOfflineFallback = false,
+                    isLoading = false
+                )
+            }
+
+            when (val result = fetchResult.updateResult) {
                 is UpdateCheckResult.UpdateAvailable -> {
                     repository.recordUpdateCheckTimestamp(now)
                     if (isManual) {
@@ -178,6 +226,39 @@ class AppUpdateViewModel(
         }
     }
 
+    fun openChangelogHistory() {
+        changelogHistoryFlow.value = changelogHistoryFlow.value.copy(isSheetOpen = true)
+        if (!hasFetchedRemoteHistory) {
+            refreshChangelogHistory()
+        }
+    }
+
+    fun refreshChangelogHistory() {
+        historyJob?.cancel()
+        historyJob = viewModelScope.launch {
+            changelogHistoryFlow.value = changelogHistoryFlow.value.copy(isLoading = true)
+            val fetchResult = updateManager.fetchReleasesAndCheckUpdate(BuildConfig.VERSION_NAME)
+            if (fetchResult.allReleases.isNotEmpty()) {
+                hasFetchedRemoteHistory = true
+                changelogHistoryFlow.value = changelogHistoryFlow.value.copy(
+                    isLoading = false,
+                    entries = fetchResult.allReleases,
+                    isOfflineFallback = false
+                )
+            } else {
+                changelogHistoryFlow.value = changelogHistoryFlow.value.copy(
+                    isLoading = false,
+                    entries = AppUpdateManager.LOCAL_FALLBACK_CHANGELOG,
+                    isOfflineFallback = true
+                )
+            }
+        }
+    }
+
+    fun closeChangelogHistory() {
+        changelogHistoryFlow.value = changelogHistoryFlow.value.copy(isSheetOpen = false)
+    }
+
     fun setAutoUpdateCheckEnabled(enabled: Boolean) {
         viewModelScope.launch {
             repository.setAutoUpdateCheckEnabled(enabled)
@@ -190,8 +271,27 @@ class AppUpdateViewModel(
         }
     }
 
-    fun closeUpdateSheet() {
+    /**
+     * Closes the update sheet and immediately deletes any downloaded-but-uninstalled APK
+     * from `cacheDir/updates/` so the app does not retain unused installer files.
+     */
+    fun closeUpdateSheet(context: Context) {
         showUpdateSheetFlow.value = false
+        val appContext = context.applicationContext
+        val current = statusFlow.value
+        if (current is UpdateStatus.ReadyToInstall || current is UpdateStatus.Error) {
+            val release = when (current) {
+                is UpdateStatus.ReadyToInstall -> current.release
+                is UpdateStatus.Error -> current.release
+                else -> null
+            }
+            if (release != null) {
+                statusFlow.value = UpdateStatus.UpdateAvailable(release)
+            }
+            viewModelScope.launch(Dispatchers.IO) {
+                AppUpdateManager.cleanupCachedUpdates(appContext)
+            }
+        }
     }
 
     fun dismissBannerForCurrentRelease() {
@@ -260,12 +360,16 @@ class AppUpdateViewModel(
         }
     }
 
-    fun cancelDownload() {
+    fun cancelDownload(context: Context) {
         val release = uiState.value.activeRelease
+        val appContext = context.applicationContext
         downloadJob?.cancel()
         downloadJob = null
         if (release != null) {
             statusFlow.value = UpdateStatus.UpdateAvailable(release)
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            AppUpdateManager.cleanupCachedUpdates(appContext)
         }
     }
 
@@ -286,6 +390,10 @@ class AppUpdateViewModel(
 
     fun refreshInstallPermissionState(context: Context) {
         val current = statusFlow.value as? UpdateStatus.ReadyToInstall ?: return
+        if (!current.apkFile.exists()) {
+            statusFlow.value = UpdateStatus.UpdateAvailable(current.release)
+            return
+        }
         val canInstall = AppUpdateManager.canInstallPackages(context)
         if (current.needsInstallPermission && canInstall) {
             statusFlow.value = current.copy(needsInstallPermission = false)

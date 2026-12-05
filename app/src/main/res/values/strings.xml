@@ -110,12 +110,13 @@
 
     <!-- Automatic Local Folder Backup -->
     <string name="auto_backup_title">Automatisches Backup</string>
-    <string name="auto_backup_subtitle">Nach jeder Änderung &amp; täglich • max. %1$d Dateien</string>
-    <string name="auto_backup_empty_desc">Wähle einen lokalen Ordner (z. B. Downloads/ZeitKonto). ZeitKonto schreibt nach jeder Änderung und täglich automatisch ein JSON-Backup und behält die %1$d neuesten Sicherungen.</string>
+    <string name="auto_backup_subtitle_gfs">GFS: %1$d aktuell · %2$d Tage · %3$d Wo. · %4$d Mon.</string>
+    <string name="auto_backup_empty_desc_gfs">Wähle einen lokalen Ordner (z. B. Downloads/ZeitKonto). ZeitKonto sichert nach jeder Änderung und täglich als JSON und behält nach dem GFS-Prinzip die %1$d neuesten Änderungen plus %2$d tägliche, %3$d wöchentliche und %4$d monatliche Sicherungen.</string>
     <string name="auto_backup_default_folder_label">Gewählter Ordner</string>
     <string name="auto_backup_last_run">Letztes Auto-Backup: %1$s</string>
     <string name="auto_backup_never_run">Noch kein automatisches Backup erstellt</string>
-    <string name="auto_backup_retention_status">Gespeicherte Auto-Backups: %1$d / %2$d</string>
+    <string name="auto_backup_retention_count_gfs">Gespeicherte Auto-Backups: %1$d (GFS-Verlauf)</string>
+    <string name="auto_backup_gfs_breakdown">Gespeichert: %1$d Backups (%2$d akt. · %3$d T · %4$d W · %5$d M)</string>
     <string name="auto_backup_action_pick_folder">Backup-Ordner wählen</string>
     <string name="auto_backup_action_change_folder">Ordner ändern</string>
     <string name="auto_backup_action_reselect_folder">Ordner neu wählen</string>
@@ -138,11 +139,13 @@
     <!-- App Updates -->
     <string name="update_banner_title">Update verfügbar: v%1$s</string>
     <string name="update_banner_subtitle">Signierte Release-APK (%1$s) bereit</string>
+    <string name="update_banner_subtitle_multi">%1$s · %2$d neue Versionen</string>
     <string name="update_banner_action">Ansehen</string>
     <string name="update_banner_dismiss">Später</string>
     <string name="update_sheet_title">Neue Version verfügbar</string>
     <string name="update_version_transition">v%1$s → v%2$s</string>
     <string name="update_changelog_heading">Änderungen in dieser Version</string>
+    <string name="update_changelog_heading_multi">Änderungen seit v%1$s (%2$d Versionen)</string>
     <string name="update_backup_tip_title">Backup-Tipp vor dem Update</string>
     <string name="update_backup_tip_body">Signierte Updates behalten deine Daten. Für zusätzliche Sicherheit kannst du vorab ein JSON-Backup sichern.</string>
     <string name="update_backup_tip_action">Backup erstellen</string>
@@ -162,10 +165,15 @@
     <string name="update_settings_never_checked">Noch nicht geprüft</string>
     <string name="update_settings_auto_toggle">Täglich beim App-Start prüfen</string>
     <string name="update_settings_auto_toggle_desc">Prüft maximal einmal alle 24 Stunden auf neue Releases</string>
-    <string name="update_settings_check_now">Jetzt nach Updates suchen</string>
+    <string name="update_settings_check_now">Nach Updates suchen</string>
     <string name="update_settings_checking">Suche nach Updates…</string>
     <string name="update_settings_up_to_date">ZeitKonto ist auf dem neuesten Stand</string>
     <string name="update_settings_available_badge">Update v%1$s verfügbar</string>
+    <string name="update_settings_changelog_button">Changelog</string>
+    <string name="changelog_history_title">Versionsverlauf</string>
+    <string name="changelog_history_refresh">Changelog aktualisieren</string>
+    <string name="changelog_history_offline_hint">Offline-Ansicht der lokal gespeicherten Änderungen. Tippe oben rechts zum Abrufen aktueller GitHub-Releases.</string>
+    <string name="changelog_installed_badge">Installiert</string>
 
     <!-- Content Descriptions -->
     <string name="cd_previous_month">Vorheriger Monat</string>

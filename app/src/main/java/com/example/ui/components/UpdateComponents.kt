@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Security
@@ -117,10 +118,18 @@ fun UpdateAvailableBanner(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = stringResource(
-                        R.string.update_banner_subtitle,
-                        AppUpdateManager.formatFileSizeGerman(release.apkSizeBytes)
-                    ),
+                    text = if (release.changelogEntries.size > 1) {
+                        stringResource(
+                            R.string.update_banner_subtitle_multi,
+                            AppUpdateManager.formatFileSizeGerman(release.apkSizeBytes),
+                            release.changelogEntries.size
+                        )
+                    } else {
+                        stringResource(
+                            R.string.update_banner_subtitle,
+                            AppUpdateManager.formatFileSizeGerman(release.apkSizeBytes)
+                        )
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                     maxLines = 1,
@@ -250,30 +259,39 @@ fun UpdateDetailsSheet(
                 }
             }
 
-            // Changelog Notes
+            // Formatted Changelog Notes (covers all skipped versions if multiple)
+            val hasMultipleVersions = release.changelogEntries.size > 1
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = stringResource(R.string.update_changelog_heading),
+                    text = if (hasMultipleVersions) {
+                        stringResource(
+                            R.string.update_changelog_heading_multi,
+                            updateState.installedVersion,
+                            release.changelogEntries.size
+                        )
+                    } else {
+                        stringResource(R.string.update_changelog_heading)
+                    },
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Surface(
                     shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 64.dp, max = 210.dp)
+                        .heightIn(min = 72.dp, max = 240.dp)
                 ) {
                     Column(
                         modifier = Modifier
                             .verticalScroll(rememberScrollState())
                             .padding(14.dp)
                     ) {
-                        Text(
-                            text = release.releaseNotes,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                        FormattedChangelogList(
+                            entries = release.changelogEntries,
+                            installedVersion = null,
+                            showVersionHeaders = hasMultipleVersions
                         )
                     }
                 }
@@ -576,6 +594,7 @@ fun AppUpdatesSettingsCard(
     onToggleAutoCheck: (Boolean) -> Unit,
     onCheckNow: () -> Unit,
     onOpenAvailableUpdate: () -> Unit,
+    onOpenChangelogHistory: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val extended = LocalZeitKontoColors.current
@@ -733,29 +752,62 @@ fun AppUpdatesSettingsCard(
                 )
             }
 
-            OutlinedButton(
-                onClick = onCheckNow,
-                enabled = !updateState.isChecking && updateState.status !is UpdateStatus.Downloading,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .testTag("check_updates_button")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (updateState.isChecking) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.update_settings_checking))
-                } else {
+                OutlinedButton(
+                    onClick = onCheckNow,
+                    enabled = !updateState.isChecking && updateState.status !is UpdateStatus.Downloading,
+                    modifier = Modifier
+                        .weight(1.3f)
+                        .height(48.dp)
+                        .testTag("check_updates_button")
+                ) {
+                    if (updateState.isChecking) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.update_settings_checking),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Outlined.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.update_settings_check_now),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = onOpenChangelogHistory,
+                    modifier = Modifier
+                        .weight(0.9f)
+                        .height(48.dp)
+                        .testTag("open_changelog_history_button")
+                ) {
                     Icon(
-                        imageVector = Icons.Outlined.Refresh,
+                        imageVector = Icons.Outlined.History,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.update_settings_check_now))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.update_settings_changelog_button),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }

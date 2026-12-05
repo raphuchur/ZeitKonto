@@ -60,6 +60,7 @@ import com.example.R
 import com.example.data.local.EntryType
 import com.example.data.local.TimeEntryEntity
 import com.example.data.update.AppUpdateManager
+import com.example.ui.components.ChangelogHistorySheet
 import com.example.ui.components.ClockOutConfirmationSheet
 import com.example.ui.components.SdBookingSheet
 import com.example.ui.components.UpdateDetailsSheet
@@ -395,6 +396,7 @@ fun ZeitKontoApp(
                                 onToggleAutoUpdateCheck = updateViewModel::setAutoUpdateCheckEnabled,
                                 onCheckUpdatesNow = updateViewModel::checkForUpdateManually,
                                 onOpenAvailableUpdate = updateViewModel::openUpdateSheet,
+                                onOpenChangelogHistory = updateViewModel::openChangelogHistory,
                                 modifier = contentModifier
                             )
                         }
@@ -515,9 +517,9 @@ fun ZeitKontoApp(
                 UpdateDetailsSheet(
                     updateState = updateState,
                     release = sheetRelease,
-                    onDismiss = updateViewModel::closeUpdateSheet,
+                    onDismiss = { updateViewModel.closeUpdateSheet(context) },
                     onStartDownload = { updateViewModel.startDownloadAndInstall(context) },
-                    onCancelDownload = updateViewModel::cancelDownload,
+                    onCancelDownload = { updateViewModel.cancelDownload(context) },
                     onInstallNow = { updateViewModel.triggerInstall(context) },
                     onOpenInstallPermissionSettings = {
                         runCatching {
@@ -534,6 +536,15 @@ fun ZeitKontoApp(
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                         }
                     }
+                )
+            }
+
+            if (updateState.changelogHistory.isSheetOpen) {
+                ChangelogHistorySheet(
+                    historyState = updateState.changelogHistory,
+                    installedVersion = updateState.installedVersion,
+                    onDismiss = updateViewModel::closeChangelogHistory,
+                    onRefresh = updateViewModel::refreshChangelogHistory
                 )
             }
         }

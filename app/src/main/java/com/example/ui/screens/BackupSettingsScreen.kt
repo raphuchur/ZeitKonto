@@ -77,6 +77,7 @@ fun BackupSettingsScreen(
     onToggleAutoUpdateCheck: (Boolean) -> Unit,
     onCheckUpdatesNow: () -> Unit,
     onOpenAvailableUpdate: () -> Unit,
+    onOpenChangelogHistory: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val extended = LocalZeitKontoColors.current
@@ -331,7 +332,8 @@ fun BackupSettingsScreen(
                 updateState = updateState,
                 onToggleAutoCheck = onToggleAutoUpdateCheck,
                 onCheckNow = onCheckUpdatesNow,
-                onOpenAvailableUpdate = onOpenAvailableUpdate
+                onOpenAvailableUpdate = onOpenAvailableUpdate,
+                onOpenChangelogHistory = onOpenChangelogHistory
             )
         }
 

@@ -6,6 +6,16 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) 
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-05
+
+### Hinzugefügt
+- **GFS-Backup-Retention (Grandfather-Father-Son):** Das automatische lokale JSON-Backup nutzt nun eine mehrstufige Aufbewahrungsstrategie nach dem Union-Prinzip und behält die **5 neuesten Änderungen**, **7 tägliche**, **4 wöchentliche** (ISO-Kalenderwochen) und **12 monatliche** Sicherungen (Zeitstempel werden stabil aus dem Dateinamen gelesen).
+- **Formatiertes Multi-Version-Changelog:** Steht ein App-Update an, zeigt der Update-Dialog nun alle übersprungenen Versionen seit der installierten Version sauber formatiert mit Kategorie-Badges (`Hinzugefügt`, `Geändert`, `Behoben`) und Stichpunkten an.
+- **Versionsverlauf in den Einstellungen:** Über den neuen Button *Changelog* unter *Sicherung & Einstellungen → App-Updates* lässt sich das vollständige Release-Changelog jederzeit online abrufen – inklusive lokal eingebettetem Offline-Fallback.
+
+### Geändert
+- **Zeitnahe APK- & Cache-Bereinigung:** Heruntergeladene Update-APKs werden sofort gelöscht, sobald ein Download abgebrochen, der Update-Dialog ohne Installation geschlossen oder die App neu gestartet wird; zusätzlich werden veraltete temporäre PDF-/Backup-Share-Dateien (> 24 Std.) automatisch bereinigt.
+
 ## [1.2.0] - 2026-12-05
 
 ### Hinzugefügt

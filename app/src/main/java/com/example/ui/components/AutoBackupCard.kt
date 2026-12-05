@@ -50,6 +50,8 @@ fun AutoBackupSettingsCard(
     onClearFolder: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val policy = AutoBackupManager.DEFAULT_RETENTION_POLICY
+
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -86,8 +88,11 @@ fun AutoBackupSettingsCard(
                         )
                         Text(
                             text = stringResource(
-                                R.string.auto_backup_subtitle,
-                                AutoBackupManager.MAX_RETAINED_BACKUPS
+                                R.string.auto_backup_subtitle_gfs,
+                                policy.recentCount,
+                                policy.dailyCount,
+                                policy.weeklyCount,
+                                policy.monthlyCount
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -107,8 +112,11 @@ fun AutoBackupSettingsCard(
             if (!state.isConfigured) {
                 Text(
                     text = stringResource(
-                        R.string.auto_backup_empty_desc,
-                        AutoBackupManager.MAX_RETAINED_BACKUPS
+                        R.string.auto_backup_empty_desc_gfs,
+                        policy.recentCount,
+                        policy.dailyCount,
+                        policy.weeklyCount,
+                        policy.monthlyCount
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -182,12 +190,23 @@ fun AutoBackupSettingsCard(
                             )
                         }
 
+                        val summary = state.retentionSummary
                         Text(
-                            text = stringResource(
-                                R.string.auto_backup_retention_status,
-                                state.retainedBackupCount,
-                                AutoBackupManager.MAX_RETAINED_BACKUPS
-                            ),
+                            text = if (summary != null) {
+                                stringResource(
+                                    R.string.auto_backup_gfs_breakdown,
+                                    summary.totalKept,
+                                    summary.recentKept,
+                                    summary.dailyKept,
+                                    summary.weeklyKept,
+                                    summary.monthlyKept
+                                )
+                            } else {
+                                stringResource(
+                                    R.string.auto_backup_retention_count_gfs,
+                                    state.retainedBackupCount
+                                )
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

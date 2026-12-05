@@ -6,6 +6,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import java.nio.file.Files
 
 class AppUpdateManagerUnitTest {
 
@@ -67,6 +69,99 @@ class AppUpdateManagerUnitTest {
         assertEquals("ZeitKonto-v1.2.0.apk", release.apkFileName)
         assertEquals(14800000L, release.apkSizeBytes)
         assertEquals("05.12.2026", release.publishedDateFormatted)
+        assertEquals(1, release.changelogEntries.size)
+    }
+
+    @Test
+    fun parseReleasesListAggregatesAllSkippedVersionsAndIgnoresDrafts() {
+        val json = """
+            [
+              {
+                "tag_name": "v1.4.0-rc.1",
+                "body": "Prerelease",
+                "draft": false,
+                "prerelease": true,
+                "assets": []
+              },
+              {
+                "tag_name": "v1.3.0",
+                "name": "ZeitKonto v1.3.0",
+                "body": "### Hinzugefügt\n- GFS Backup",
+                "html_url": "https://github.com/raphuchur/ZeitKonto/releases/tag/v1.3.0",
+                "published_at": "2026-12-05T14:00:00Z",
+                "draft": false,
+                "prerelease": false,
+                "assets": [
+                  {
+                    "name": "ZeitKonto-v1.3.0.apk",
+                    "browser_download_url": "https://github.com/raphuchur/ZeitKonto/releases/download/v1.3.0/ZeitKonto-v1.3.0.apk",
+                    "size": 15200000
+                  }
+                ]
+              },
+              {
+                "tag_name": "v1.2.0",
+                "name": "ZeitKonto v1.2.0",
+                "body": "### Hinzugefügt\n- Automatisches Backup",
+                "published_at": "2026-12-04T10:00:00Z",
+                "draft": false,
+                "prerelease": false,
+                "assets": []
+              },
+              {
+                "tag_name": "v1.1.0",
+                "name": "ZeitKonto v1.1.0",
+                "body": "### Hinzugefügt\n- Auto-Update",
+                "published_at": "2026-12-03T10:00:00Z",
+                "draft": false,
+                "prerelease": false,
+                "assets": []
+              }
+            ]
+        """.trimIndent()
+
+        val fetchResult = AppUpdateManager.parseReleasesList(json, currentVersion = "1.1.0")
+        assertEquals(listOf("1.3.0", "1.2.0", "1.1.0"), fetchResult.allReleases.map { it.versionName })
+        assertTrue(fetchResult.updateResult is UpdateCheckResult.UpdateAvailable)
+
+        val update = (fetchResult.updateResult as UpdateCheckResult.UpdateAvailable).release
+        assertEquals("1.3.0", update.versionName)
+        assertEquals(listOf("1.3.0", "1.2.0"), update.changelogEntries.map { it.versionName })
+    }
+
+    @Test
+    fun parseChangelogSectionsExtractsHeadingsAndBullets() {
+        val markdown = """
+            ### Hinzugefügt
+            - **GFS-Backup:** 5 aktuell + 7 täglich
+            - **Changelog:** Formatiert
+
+            ### Behoben
+            * Alter Cache wird geleert
+        """.trimIndent()
+
+        val sections = AppUpdateManager.parseChangelogSections(markdown)
+        assertEquals(2, sections.size)
+        assertEquals("Hinzugefügt", sections[0].heading)
+        assertEquals(2, sections[0].items.size)
+        assertEquals("Behoben", sections[1].heading)
+        assertEquals(listOf("Alter Cache wird geleert"), sections[1].items)
+    }
+
+    @Test
+    fun cleanupDirectoryRemovesCachedApksAndPartFiles() {
+        val tempDir = Files.createTempDirectory("zeitkonto_updates_test").toFile()
+        try {
+            val apk = File(tempDir, "ZeitKonto-v1.2.0.apk").apply { writeText("apk") }
+            val part = File(tempDir, "ZeitKonto-v1.3.0.apk.part").apply { writeText("part") }
+
+            val deleted = AppUpdateManager.cleanupDirectory(tempDir)
+            assertEquals(2, deleted)
+            assertFalse(apk.exists())
+            assertFalse(part.exists())
+        } finally {
+            tempDir.deleteRecursively()
+        }
     }
 
     @Test

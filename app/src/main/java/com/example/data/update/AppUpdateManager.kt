@@ -9,6 +9,7 @@ import androidx.core.content.FileProvider
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -44,6 +45,19 @@ data class GitHubAssetDto(
     @Json(name = "content_type") val contentType: String? = null
 )
 
+data class ReleaseChangelogEntry(
+    val versionName: String,
+    val tagName: String,
+    val title: String,
+    val publishedDateFormatted: String,
+    val releaseNotes: String
+)
+
+data class ChangelogSection(
+    val heading: String?,
+    val items: List<String>
+)
+
 data class ReleaseUpdateInfo(
     val versionName: String,
     val tagName: String,
@@ -53,7 +67,16 @@ data class ReleaseUpdateInfo(
     val htmlUrl: String,
     val apkFileName: String,
     val apkDownloadUrl: String,
-    val apkSizeBytes: Long
+    val apkSizeBytes: Long,
+    val changelogEntries: List<ReleaseChangelogEntry> = listOf(
+        ReleaseChangelogEntry(
+            versionName = versionName,
+            tagName = tagName,
+            title = title,
+            publishedDateFormatted = publishedDateFormatted,
+            releaseNotes = releaseNotes
+        )
+    )
 )
 
 sealed class UpdateCheckResult {
@@ -61,6 +84,11 @@ sealed class UpdateCheckResult {
     data class UpToDate(val latestVersion: String?) : UpdateCheckResult()
     data class Failure(val message: String) : UpdateCheckResult()
 }
+
+data class ReleasesFetchResult(
+    val updateResult: UpdateCheckResult,
+    val allReleases: List<ReleaseChangelogEntry> = emptyList()
+)
 
 class AppUpdateManager(
     private val httpClient: OkHttpClient = defaultHttpClient()
@@ -71,14 +99,87 @@ class AppUpdateManager(
         const val GITHUB_REPO = "ZeitKonto"
         const val LATEST_RELEASE_API_URL =
             "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/releases/latest"
+        const val RELEASES_LIST_API_URL =
+            "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/releases?per_page=20"
         const val RELEASES_WEB_URL =
             "https://github.com/$GITHUB_OWNER/$GITHUB_REPO/releases/latest"
         const val DAILY_CHECK_INTERVAL_MILLIS = 24L * 60L * 60L * 1000L
+        const val STALE_EXPORT_MAX_AGE_MILLIS = 24L * 60L * 60L * 1000L
         private const val UPDATES_CACHE_DIR = "updates"
+        private const val EXPORTS_CACHE_DIR = "exports"
         private const val APK_MIME_TYPE = "application/vnd.android.package-archive"
 
         private val moshi: Moshi = Moshi.Builder().build()
         private val releaseAdapter = moshi.adapter(GitHubReleaseDto::class.java)
+        private val releaseListAdapter = moshi.adapter<List<GitHubReleaseDto>>(
+            Types.newParameterizedType(List::class.java, GitHubReleaseDto::class.java)
+        )
+
+        val LOCAL_FALLBACK_CHANGELOG: List<ReleaseChangelogEntry> = listOf(
+            ReleaseChangelogEntry(
+                versionName = "1.3.0",
+                tagName = "v1.3.0",
+                title = "ZeitKonto v1.3.0",
+                publishedDateFormatted = "05.12.2026",
+                releaseNotes = """
+                    ### Hinzugefügt
+                    - **GFS-Backup-Retention (Grandfather-Father-Son):** Behält automatisch die 5 neuesten Änderungen, 7 tägliche, 4 wöchentliche und 12 monatliche Sicherungen nach dem Union-Prinzip.
+                    - **Formatiertes Multi-Version-Changelog:** Zeigt beim Update alle übersprungenen Versionen sauber formatiert an – plus vollständigen Changelog-Verlauf in den Einstellungen (auch offline).
+
+                    ### Geändert
+                    - **Zeitnahe APK- & Cache-Bereinigung:** Heruntergeladene Update-APKs werden sofort bei Abbruch, beim Schließen des Update-Dialogs sowie beim App-Start gelöscht; alte temporäre Share-Exporte (> 24 Std.) werden ebenfalls aufgeräumt.
+                """.trimIndent()
+            ),
+            ReleaseChangelogEntry(
+                versionName = "1.2.0",
+                tagName = "v1.2.0",
+                title = "ZeitKonto v1.2.0",
+                publishedDateFormatted = "05.12.2026",
+                releaseNotes = """
+                    ### Hinzugefügt
+                    - **Automatisches lokales JSON-Backup:** Freie Ordnerwahl über Androids Storage Access Framework ohne Cloud und ohne breite Speicherberechtigungen.
+                    - **Nach jeder Änderung & täglich:** Automatische Sicherung nach Datenänderungen (entprellt) sowie täglich beim App-Start.
+
+                    ### Geändert
+                    - **Kein Android-System-Backup:** `android:allowBackup` deaktiviert; Datensicherung erfolgt transparent und lokal per JSON.
+                """.trimIndent()
+            ),
+            ReleaseChangelogEntry(
+                versionName = "1.1.0",
+                tagName = "v1.1.0",
+                title = "ZeitKonto v1.1.0",
+                publishedDateFormatted = "05.12.2026",
+                releaseNotes = """
+                    ### Hinzugefügt
+                    - **In-App Auto-Update:** Tägliche oder manuelle Update-Prüfung gegen GitHub Releases von `raphuchur/ZeitKonto`.
+                    - **Direkter APK-Download:** Streaming-Download der signierten Release-APK mit Fortschrittsanzeige und Übergabe an den Android-Installer.
+                """.trimIndent()
+            ),
+            ReleaseChangelogEntry(
+                versionName = "1.0.1",
+                tagName = "v1.0.1",
+                title = "ZeitKonto v1.0.1",
+                publishedDateFormatted = "05.12.2026",
+                releaseNotes = """
+                    ### Hinzugefügt
+                    - **Automatische GitHub-Releases:** Signierte Release-APKs werden bei jedem Push auf `main` verifiziert und veröffentlicht.
+
+                    ### Behoben
+                    - **Keystore-Signierung & CI-Stabilität:** Monoton steigender `versionCode` und JDK-21-Build-Pipeline für zuverlässige Updates ohne Datenverlust.
+                """.trimIndent()
+            ),
+            ReleaseChangelogEntry(
+                versionName = "1.0.0",
+                tagName = "v1.0.0",
+                title = "ZeitKonto v1.0.0",
+                publishedDateFormatted = "05.12.2026",
+                releaseNotes = """
+                    ### Hinzugefügt
+                    - **Live-Stempeluhr, manuelle Einträge & SD-Buchungen:** Rein lokale Zusatzzeit-Verwaltung mit Room & DataStore.
+                    - **Monatsübersicht, A4-PDF-Export & JSON-Sicherung:** Monatssalden, PDF-Berichte und manueller JSON-Export/-Import.
+                """.trimIndent()
+            )
+        )
 
         fun defaultHttpClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
@@ -134,10 +235,81 @@ class AppUpdateManager(
             return compareSemVer(remoteVersion, currentVersion) > 0
         }
 
+        fun parseChangelogSections(markdown: String): List<ChangelogSection> {
+            val sections = mutableListOf<ChangelogSection>()
+            var currentHeading: String? = null
+            var currentItems = mutableListOf<String>()
+
+            fun flushCurrent() {
+                if (currentHeading != null || currentItems.isNotEmpty()) {
+                    if (currentItems.isNotEmpty()) {
+                        sections.add(ChangelogSection(currentHeading, currentItems.toList()))
+                    }
+                    currentItems = mutableListOf()
+                }
+            }
+
+            markdown.lines().forEach { rawLine ->
+                val line = rawLine.trim()
+                if (line.isBlank() || line == "---" || line == "***") {
+                    return@forEach
+                }
+                when {
+                    line.startsWith("#") -> {
+                        val heading = line.trimStart('#').trim()
+                        if (heading.isNotBlank()) {
+                            // Ignore top-level release title lines duplicating the version pill
+                            if (line.startsWith("###") || !heading.startsWith("ZeitKonto", ignoreCase = true)) {
+                                flushCurrent()
+                                currentHeading = heading
+                            }
+                        }
+                    }
+
+                    line.startsWith("- ") || line.startsWith("* ") || line.startsWith("• ") -> {
+                        val item = line.drop(2).trim()
+                        if (item.isNotBlank()) {
+                            currentItems.add(item)
+                        }
+                    }
+
+                    else -> {
+                        currentItems.add(line)
+                    }
+                }
+            }
+            flushCurrent()
+            return sections
+        }
+
+        private fun dtoToChangelogEntry(dto: GitHubReleaseDto, remoteVersion: String): ReleaseChangelogEntry {
+            val cleanedNotes = dto.body
+                ?.trim()
+                ?.ifBlank { "Neue Version v$remoteVersion von ZeitKonto verfügbar." }
+                ?: "Neue Version v$remoteVersion von ZeitKonto verfügbar."
+            return ReleaseChangelogEntry(
+                versionName = remoteVersion,
+                tagName = dto.tagName.trim().ifBlank { "v$remoteVersion" },
+                title = dto.name?.trim()?.ifBlank { "ZeitKonto v$remoteVersion" }
+                    ?: "ZeitKonto v$remoteVersion",
+                publishedDateFormatted = formatIsoDateGerman(dto.publishedAt),
+                releaseNotes = cleanedNotes
+            )
+        }
+
+        private fun findSignedReleaseApk(dto: GitHubReleaseDto): GitHubAssetDto? {
+            return dto.assets.firstOrNull { asset ->
+                val lowerName = asset.name.lowercase(Locale.ROOT)
+                lowerName.endsWith(".apk") &&
+                    !lowerName.contains("debug") &&
+                    asset.browserDownloadUrl.startsWith("https://", ignoreCase = true)
+            }
+        }
+
         fun parseLatestRelease(json: String, currentVersion: String): UpdateCheckResult {
             val dto = try {
                 releaseAdapter.fromJson(json)
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 return UpdateCheckResult.Failure("Release-Antwort konnte nicht gelesen werden.")
             } ?: return UpdateCheckResult.Failure("Leere Antwort von GitHub erhalten.")
 
@@ -154,33 +326,103 @@ class AppUpdateManager(
                 return UpdateCheckResult.UpToDate(remoteVersion)
             }
 
-            val signedApkAsset = dto.assets.firstOrNull { asset ->
-                val lowerName = asset.name.lowercase(Locale.ROOT)
-                lowerName.endsWith(".apk") &&
-                    !lowerName.contains("debug") &&
-                    asset.browserDownloadUrl.startsWith("https://", ignoreCase = true)
-            } ?: return UpdateCheckResult.Failure(
-                "Release v$remoteVersion enthält keine signierte Release-APK."
-            )
+            val signedApkAsset = findSignedReleaseApk(dto)
+                ?: return UpdateCheckResult.Failure(
+                    "Release v$remoteVersion enthält keine signierte Release-APK."
+                )
 
-            val cleanedNotes = dto.body
-                ?.trim()
-                ?.ifBlank { "Neue Version v$remoteVersion von ZeitKonto verfügbar." }
-                ?: "Neue Version v$remoteVersion von ZeitKonto verfügbar."
-
+            val entry = dtoToChangelogEntry(dto, remoteVersion)
             val releaseInfo = ReleaseUpdateInfo(
-                versionName = remoteVersion,
-                tagName = dto.tagName.trim().ifBlank { "v$remoteVersion" },
-                title = dto.name?.trim()?.ifBlank { "ZeitKonto v$remoteVersion" }
-                    ?: "ZeitKonto v$remoteVersion",
-                releaseNotes = cleanedNotes,
-                publishedDateFormatted = formatIsoDateGerman(dto.publishedAt),
+                versionName = entry.versionName,
+                tagName = entry.tagName,
+                title = entry.title,
+                releaseNotes = entry.releaseNotes,
+                publishedDateFormatted = entry.publishedDateFormatted,
                 htmlUrl = dto.htmlUrl?.takeIf { it.startsWith("https://") } ?: RELEASES_WEB_URL,
                 apkFileName = signedApkAsset.name,
                 apkDownloadUrl = signedApkAsset.browserDownloadUrl,
-                apkSizeBytes = signedApkAsset.size
+                apkSizeBytes = signedApkAsset.size,
+                changelogEntries = listOf(entry)
             )
             return UpdateCheckResult.UpdateAvailable(releaseInfo)
+        }
+
+        /**
+         * Parses a GitHub `/releases` JSON array, builds the complete published changelog history,
+         * and aggregates every skipped release newer than [currentVersion] into `changelogEntries`.
+         */
+        fun parseReleasesList(json: String, currentVersion: String): ReleasesFetchResult {
+            val rawList = try {
+                releaseListAdapter.fromJson(json)
+            } catch (_: Exception) {
+                return ReleasesFetchResult(
+                    updateResult = UpdateCheckResult.Failure("Release-Liste konnte nicht gelesen werden.")
+                )
+            } ?: return ReleasesFetchResult(
+                updateResult = UpdateCheckResult.Failure("Leere Release-Antwort von GitHub erhalten.")
+            )
+
+            val validReleases = rawList
+                .filter { !it.draft && !it.prerelease }
+                .mapNotNull { dto ->
+                    val normalized = normalizeVersion(dto.tagName)
+                    if (normalized.isBlank()) null else dto to normalized
+                }
+                .sortedWith { a, b -> compareSemVer(b.second, a.second) }
+
+            val allChangelogEntries = validReleases.map { (dto, version) ->
+                dtoToChangelogEntry(dto, version)
+            }
+
+            if (validReleases.isEmpty()) {
+                return ReleasesFetchResult(
+                    updateResult = UpdateCheckResult.UpToDate(null),
+                    allReleases = emptyList()
+                )
+            }
+
+            val newerPairs = validReleases.filter { (_, version) ->
+                isNewerVersion(version, currentVersion)
+            }
+
+            if (newerPairs.isEmpty()) {
+                return ReleasesFetchResult(
+                    updateResult = UpdateCheckResult.UpToDate(validReleases.first().second),
+                    allReleases = allChangelogEntries
+                )
+            }
+
+            val (latestDto, latestVersion) = newerPairs.first()
+            val signedApkAsset = findSignedReleaseApk(latestDto)
+                ?: return ReleasesFetchResult(
+                    updateResult = UpdateCheckResult.Failure(
+                        "Release v$latestVersion enthält keine signierte Release-APK."
+                    ),
+                    allReleases = allChangelogEntries
+                )
+
+            val newerChangelogEntries = newerPairs.map { (dto, version) ->
+                dtoToChangelogEntry(dto, version)
+            }
+            val latestEntry = newerChangelogEntries.first()
+
+            val releaseInfo = ReleaseUpdateInfo(
+                versionName = latestEntry.versionName,
+                tagName = latestEntry.tagName,
+                title = latestEntry.title,
+                releaseNotes = latestEntry.releaseNotes,
+                publishedDateFormatted = latestEntry.publishedDateFormatted,
+                htmlUrl = latestDto.htmlUrl?.takeIf { it.startsWith("https://") } ?: RELEASES_WEB_URL,
+                apkFileName = signedApkAsset.name,
+                apkDownloadUrl = signedApkAsset.browserDownloadUrl,
+                apkSizeBytes = signedApkAsset.size,
+                changelogEntries = newerChangelogEntries
+            )
+
+            return ReleasesFetchResult(
+                updateResult = UpdateCheckResult.UpdateAvailable(releaseInfo),
+                allReleases = allChangelogEntries
+            )
         }
 
         fun formatFileSizeGerman(bytes: Long): String {
@@ -239,20 +481,58 @@ class AppUpdateManager(
             }
         }
 
-        fun cleanupCachedUpdates(context: Context) {
-            val dir = File(context.cacheDir, UPDATES_CACHE_DIR)
-            if (dir.exists() && dir.isDirectory) {
-                dir.listFiles()?.forEach { file ->
-                    runCatching { file.delete() }
+        /**
+         * Deletes all cached update APKs and `.part` files in `cacheDir/updates/`.
+         */
+        fun cleanupCachedUpdates(context: Context): Int {
+            return cleanupDirectory(File(context.cacheDir, UPDATES_CACHE_DIR))
+        }
+
+        /**
+         * Deletes temporary shared PDF/JSON export files in `cacheDir/exports/` older than [maxAgeMillis].
+         */
+        fun cleanupStaleExports(
+            context: Context,
+            maxAgeMillis: Long = STALE_EXPORT_MAX_AGE_MILLIS,
+            nowMillis: Long = System.currentTimeMillis()
+        ): Int {
+            val dir = File(context.cacheDir, EXPORTS_CACHE_DIR)
+            if (!dir.exists() || !dir.isDirectory) return 0
+            var deleted = 0
+            dir.listFiles()?.forEach { file ->
+                val age = nowMillis - file.lastModified()
+                if (file.isFile && age >= maxAgeMillis) {
+                    if (runCatching { file.delete() }.getOrDefault(false)) {
+                        deleted++
+                    }
                 }
             }
+            return deleted
+        }
+
+        fun cleanupAppCaches(
+            context: Context,
+            nowMillis: Long = System.currentTimeMillis()
+        ): Int {
+            return cleanupCachedUpdates(context) + cleanupStaleExports(context, nowMillis = nowMillis)
+        }
+
+        internal fun cleanupDirectory(dir: File): Int {
+            if (!dir.exists() || !dir.isDirectory) return 0
+            var deleted = 0
+            dir.listFiles()?.forEach { file ->
+                if (runCatching { file.delete() }.getOrDefault(false)) {
+                    deleted++
+                }
+            }
+            return deleted
         }
     }
 
-    suspend fun checkForUpdate(currentVersion: String): UpdateCheckResult =
+    suspend fun fetchReleasesAndCheckUpdate(currentVersion: String): ReleasesFetchResult =
         withContext(Dispatchers.IO) {
             val request = Request.Builder()
-                .url(LATEST_RELEASE_API_URL)
+                .url(RELEASES_LIST_API_URL)
                 .header("Accept", "application/vnd.github+json")
                 .header("User-Agent", "ZeitKonto/$currentVersion")
                 .get()
@@ -263,19 +543,23 @@ class AppUpdateManager(
                     when {
                         response.isSuccessful -> {
                             val body = response.body?.string().orEmpty()
-                            parseLatestRelease(body, currentVersion)
+                            parseReleasesList(body, currentVersion)
                         }
                         response.code == 404 -> {
-                            UpdateCheckResult.UpToDate(null)
+                            ReleasesFetchResult(UpdateCheckResult.UpToDate(null))
                         }
                         response.code == 403 -> {
-                            UpdateCheckResult.Failure(
-                                "GitHub-Anfragelimit kurzzeitig erreicht. Bitte später erneut versuchen."
+                            ReleasesFetchResult(
+                                UpdateCheckResult.Failure(
+                                    "GitHub-Anfragelimit kurzzeitig erreicht. Bitte später erneut versuchen."
+                                )
                             )
                         }
                         else -> {
-                            UpdateCheckResult.Failure(
-                                "Update-Prüfung fehlgeschlagen (HTTP ${response.code})."
+                            ReleasesFetchResult(
+                                UpdateCheckResult.Failure(
+                                    "Update-Prüfung fehlgeschlagen (HTTP ${response.code})."
+                                )
                             )
                         }
                     }
@@ -283,15 +567,23 @@ class AppUpdateManager(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: IOException) {
-                UpdateCheckResult.Failure(
-                    "Keine Verbindung zu GitHub. Bitte Internetverbindung prüfen."
+                ReleasesFetchResult(
+                    UpdateCheckResult.Failure(
+                        "Keine Verbindung zu GitHub. Bitte Internetverbindung prüfen."
+                    )
                 )
             } catch (e: Exception) {
-                UpdateCheckResult.Failure(
-                    "Update-Prüfung fehlgeschlagen: ${e.localizedMessage ?: "Unbekannter Fehler"}"
+                ReleasesFetchResult(
+                    UpdateCheckResult.Failure(
+                        "Update-Prüfung fehlgeschlagen: ${e.localizedMessage ?: "Unbekannter Fehler"}"
+                    )
                 )
             }
         }
+
+    suspend fun checkForUpdate(currentVersion: String): UpdateCheckResult {
+        return fetchReleasesAndCheckUpdate(currentVersion).updateResult
+    }
 
     suspend fun downloadApk(
         context: Context,
@@ -304,7 +596,7 @@ class AppUpdateManager(
 
         val updatesDir = File(context.cacheDir, UPDATES_CACHE_DIR).apply { mkdirs() }
         // Clean stale files before starting a fresh download
-        updatesDir.listFiles()?.forEach { runCatching { it.delete() } }
+        cleanupDirectory(updatesDir)
 
         val safeFileName = "ZeitKonto-v${release.versionName.replace(Regex("[^0-9A-Za-z._-]"), "_")}.apk"
         val partFile = File(updatesDir, "$safeFileName.part")
@@ -370,10 +662,10 @@ class AppUpdateManager(
             }
         } catch (e: CancellationException) {
             call.cancel()
-            runCatching { partFile.delete() }
+            cleanupDirectory(updatesDir)
             throw e
         } catch (e: Exception) {
-            runCatching { partFile.delete() }
+            cleanupDirectory(updatesDir)
             Result.failure(e)
         }
     }

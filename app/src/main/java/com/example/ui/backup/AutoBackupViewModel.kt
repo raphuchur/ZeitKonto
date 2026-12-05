@@ -9,6 +9,7 @@ import com.example.BuildConfig
 import com.example.data.backup.AutoBackupManager
 import com.example.data.backup.AutoBackupOutcome
 import com.example.data.backup.BackupManager
+import com.example.data.backup.RetentionSummary
 import com.example.data.repository.TimeTrackerRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +32,7 @@ data class AutoBackupUiState(
     val folderLabel: String? = null,
     val lastAutoBackupMillis: Long? = null,
     val retainedBackupCount: Int = 0,
+    val retentionSummary: RetentionSummary? = null,
     val hasFolderPermission: Boolean = false,
     val isRunning: Boolean = false,
     val errorMessage: String? = null,
@@ -188,6 +190,7 @@ class AutoBackupViewModel(
             _uiState.update {
                 it.copy(
                     hasFolderPermission = false,
+                    retentionSummary = null,
                     errorMessage = null,
                     snackbarMessage = "Automatischer Backup-Ordner entfernt."
                 )
@@ -263,9 +266,10 @@ class AutoBackupViewModel(
                         it.copy(
                             isRunning = false,
                             hasFolderPermission = true,
+                            retentionSummary = outcome.retentionSummary,
                             errorMessage = null,
                             snackbarMessage = if (showSuccessSnackbar) {
-                                "Automatisches Backup gespeichert (${outcome.keptCount}/${AutoBackupManager.MAX_RETAINED_BACKUPS})."
+                                "Automatisches Backup gespeichert (${outcome.keptCount} Kopien im GFS-Verlauf)."
                             } else {
                                 it.snackbarMessage
                             }
