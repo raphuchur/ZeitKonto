@@ -15,6 +15,7 @@
     <string name="status_active">Stempeluhr läuft</string>
     <string name="status_idle">Bereit zum Einstempeln</string>
     <string name="started_at_prefix">Gestartet um %1$s Uhr</string>
+    <string name="clock_auto_stop_hint">Automatisches Ausstempeln nach 10:45 Std. (10 Std. + 45 Min. Pause)</string>
     <string name="action_clock_in">Einstempeln</string>
     <string name="action_clock_out">Ausstempeln</string>
     <string name="action_discard_session">Verwerfen</string>
@@ -29,6 +30,17 @@
 
     <!-- Entry Sheets -->
     <string name="sheet_clock_out_title">Ausstempeln abschließen</string>
+    <string name="sheet_auto_clock_out_title">Automatisch ausgestempelt</string>
+    <string name="auto_clock_out_banner_title">Nach 10:45 Std. automatisch beendet</string>
+    <string name="auto_clock_out_banner_body">Maximal 10 Std. Arbeitszeit inkl. 45 Min. Pause erreicht. Wie war deine Arbeitszeit tatsächlich? Du kannst die Zeiten direkt anpassen oder so übernehmen.</string>
+    <string name="auto_clock_out_pending_banner_title">Automatisch ausgestempelt (10:45 Std.)</string>
+    <string name="auto_clock_out_pending_banner_body">Start %1$s Uhr · Bitte tatsächliche Arbeitszeit prüfen oder übernehmen.</string>
+    <string name="auto_clock_out_pending_banner_action">Prüfen</string>
+    <string name="action_confirm_auto_clock_out">So übernehmen</string>
+    <string name="action_save_adjusted_time">Angepasst speichern</string>
+    <string name="action_later">Später</string>
+    <string name="auto_clock_out_discard_title">Automatische Erfassung verwerfen?</string>
+    <string name="auto_clock_out_discard_message">Die nach 10:45 Std. automatisch beendete Sitzung wird verworfen, ohne einen Zeiteintrag zu speichern.</string>
     <string name="sheet_manual_title">Arbeitszeit manuell erfassen</string>
     <string name="sheet_edit_work_title">Zeiteintrag bearbeiten</string>
     <string name="sheet_sd_title">SD buchen</string>
@@ -203,7 +215,7 @@
     <string name="guide_section_clock_title">Live-Stempeluhr &amp; Benachrichtigung</string>
     <string name="guide_section_clock_step1">Tippe auf „Einstempeln“, um die laufende Zeiterfassung zu starten – optional direkt mit einer Notiz.</string>
     <string name="guide_section_clock_step2">Während du eingestempelt bist, zeigt eine stille Benachrichtigung in der Android-Statusleiste Startzeit, laufende Stoppuhr und eine direkte „Ausstempeln“-Aktion.</string>
-    <string name="guide_section_clock_step3">Beim Ausstempeln kannst du Ein- und Ausstempelzeit, Pausenabzug sowie die Notiz vor dem Speichern noch anpassen.</string>
+    <string name="guide_section_clock_step3">Beim Ausstempeln kannst du Ein- und Ausstempelzeit, Pausenabzug sowie die Notiz vor dem Speichern anpassen. Nach maximal 10:45 Std. (10 Std. Arbeit + 45 Min. Pause) stempelt die App automatisch aus und fragt beim nächsten Öffnen nach der tatsächlichen Arbeitszeit.</string>
     <string name="guide_section_widget_title">Homescreen-Widget</string>
     <string name="guide_section_widget_step1">Halte eine freie Stelle auf dem Startbildschirm gedrückt, wähle „Widgets → ZeitKonto Stempeluhr“ und ziehe das Widget auf die gewünschte Größe (Kompakt, Mittel oder Groß).</string>
     <string name="guide_section_widget_step2">„Einstempeln“ startet lautlos direkt am Homescreen; „Ausstempeln“ öffnet ZeitKonto unmittelbar im Abschluss-Dialog.</string>
@@ -248,8 +260,13 @@
     <string name="update_settings_installed">Installierte Version: v%1$s</string>
     <string name="update_settings_last_check">Zuletzt geprüft: %1$s</string>
     <string name="update_settings_never_checked">Noch nicht geprüft</string>
-    <string name="update_settings_auto_toggle">Täglich beim App-Start prüfen</string>
-    <string name="update_settings_auto_toggle_desc">Prüft maximal einmal alle 24 Stunden auf neue Releases</string>
+    <string name="update_settings_auto_toggle">Automatisch nach Updates suchen</string>
+    <string name="update_settings_auto_toggle_desc">Prüft automatisch alle %1$s auf neue Releases</string>
+    <string name="update_settings_auto_toggle_desc_off">Automatische Update-Prüfung ist deaktiviert</string>
+    <string name="update_settings_interval_label">Abfragehäufigkeit</string>
+    <string name="update_settings_interval_custom">Eigene</string>
+    <string name="update_settings_interval_custom_label">Intervall in Minuten (1–10080)</string>
+    <string name="update_settings_interval_apply">Übernehmen</string>
     <string name="update_settings_check_now">Nach Updates suchen</string>
     <string name="update_settings_checking">Suche nach Updates…</string>
     <string name="update_settings_up_to_date">ZeitKonto ist auf dem neuesten Stand</string>
@@ -281,6 +298,10 @@
     <string name="notification_clock_title">ZeitKonto · Eingestempelt</string>
     <string name="notification_clock_body">Seit %1$s Uhr aktiv</string>
     <string name="notification_action_clock_out">Ausstempeln</string>
+    <string name="notification_channel_auto_clock_out_name">Automatisches Ausstempeln</string>
+    <string name="notification_channel_auto_clock_out_desc">Informiert dich, wenn die Stempeluhr nach 10:45 Std. automatisch beendet wurde.</string>
+    <string name="notification_auto_clock_out_title">ZeitKonto · Automatisch ausgestempelt</string>
+    <string name="notification_auto_clock_out_body">Nach 10:45 Std. (Start %1$s Uhr) beendet. Tippe, um deine tatsächliche Arbeitszeit zu prüfen oder anzupassen.</string>
     <string name="notification_permission_denied_hint">Benachrichtigungen sind deaktiviert – für die laufende Statusanzeige kannst du sie jederzeit in den Systemeinstellungen aktivieren.</string>
     <string name="settings_notifications_title">Stempeluhr-Benachrichtigung</string>
     <string name="settings_notifications_enabled">Aktiv – zeigt Startzeit, Stoppuhr &amp; Ausstempeln in der Statusleiste</string>

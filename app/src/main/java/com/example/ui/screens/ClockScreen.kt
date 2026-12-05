@@ -37,11 +37,13 @@ import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.TimerOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -68,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.local.TimeEntryEntity
 import com.example.data.preferences.ActiveClockSession
+import com.example.data.preferences.PendingAutoClockOut
 import com.example.data.update.ReleaseUpdateInfo
 import com.example.ui.TimeTrackerUiState
 import com.example.ui.components.EmptyStateCard
@@ -84,6 +87,7 @@ fun ClockScreen(
     bannerRelease: ReleaseUpdateInfo?,
     onOpenUpdateDetails: () -> Unit,
     onDismissUpdateBanner: () -> Unit,
+    onOpenAutoClockOutReview: () -> Unit,
     onClockIn: () -> Unit,
     onRequestClockOut: (endedAtMillis: Long) -> Unit,
     onUpdateActiveNote: (String) -> Unit,
@@ -101,6 +105,15 @@ fun ClockScreen(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        uiState.pendingAutoClockOut?.let { pending ->
+            item(key = "pending_auto_clock_out_banner") {
+                PendingAutoClockOutBanner(
+                    pending = pending,
+                    onReviewClick = onOpenAutoClockOutReview
+                )
+            }
+        }
+
         if (bannerRelease != null) {
             item(key = "update_banner") {
                 AnimatedVisibility(
@@ -218,6 +231,71 @@ fun ClockScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun PendingAutoClockOutBanner(
+    pending: PendingAutoClockOut,
+    onReviewClick: () -> Unit
+) {
+    Card(
+        onClick = onReviewClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("pending_auto_clockout_banner"),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f)
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.secondary),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.TimerOff,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.auto_clock_out_pending_banner_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Text(
+                    text = stringResource(
+                        R.string.auto_clock_out_pending_banner_body,
+                        DateTimeUtils.formatClockTimeMillis(pending.startedAtMillis)
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                )
+            }
+            FilledTonalButton(
+                onClick = onReviewClick,
+                modifier = Modifier.testTag("pending_auto_clockout_review_button")
+            ) {
+                Text(stringResource(R.string.auto_clock_out_pending_banner_action))
+            }
+        }
     }
 }
 
@@ -418,15 +496,22 @@ private fun LiveClockCard(
 
             if (activeSession != null) {
                 val elapsed = (nowMillis - activeSession.startedAtMillis).coerceAtLeast(0L)
-                Text(
-                    text = DateTimeUtils.formatElapsedSeconds(elapsed),
-                    style = MaterialTheme.typography.displayMedium.copy(
-                        fontFamily = JetBrainsMonoFontFamily,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.testTag("live_timer_text")
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = DateTimeUtils.formatElapsedSeconds(elapsed),
+                        style = MaterialTheme.typography.displayMedium.copy(
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.testTag("live_timer_text")
+                    )
+                    Text(
+                        text = stringResource(R.string.clock_auto_stop_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
 
                 var draftNote by remember(activeSession.startedAtMillis) {
                     mutableStateOf(activeSession.note)

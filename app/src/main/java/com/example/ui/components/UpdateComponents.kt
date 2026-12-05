@@ -1,10 +1,13 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
@@ -35,6 +39,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,18 +47,24 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -597,6 +608,7 @@ fun UpdateDetailsSheet(
 fun AppUpdatesSettingsCard(
     updateState: AppUpdateUiState,
     onToggleAutoCheck: (Boolean) -> Unit,
+    onSelectAutoUpdateInterval: (Int) -> Unit,
     onCheckNow: () -> Unit,
     onOpenAvailableUpdate: () -> Unit,
     onOpenChangelogHistory: () -> Unit,
@@ -611,6 +623,7 @@ fun AppUpdatesSettingsCard(
         AppUpdatesSettingsContent(
             updateState = updateState,
             onToggleAutoCheck = onToggleAutoCheck,
+            onSelectAutoUpdateInterval = onSelectAutoUpdateInterval,
             onCheckNow = onCheckNow,
             onOpenAvailableUpdate = onOpenAvailableUpdate,
             onOpenChangelogHistory = onOpenChangelogHistory,
@@ -620,10 +633,12 @@ fun AppUpdatesSettingsCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppUpdatesSettingsContent(
     updateState: AppUpdateUiState,
     onToggleAutoCheck: (Boolean) -> Unit,
+    onSelectAutoUpdateInterval: (Int) -> Unit,
     onCheckNow: () -> Unit,
     onOpenAvailableUpdate: () -> Unit,
     onOpenChangelogHistory: () -> Unit,
@@ -631,6 +646,10 @@ fun AppUpdatesSettingsContent(
     modifier: Modifier = Modifier
 ) {
     val extended = LocalZeitKontoColors.current
+    val currentInterval = updateState.autoUpdateIntervalMinutes
+    val isCustomInterval = currentInterval !in AppUpdateManager.AUTO_UPDATE_INTERVAL_PRESETS
+    var showCustomInput by remember { mutableStateOf(false) }
+    var customMinutesText by remember(currentInterval) { mutableStateOf(currentInterval.toString()) }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -767,7 +786,14 @@ fun AppUpdatesSettingsContent(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = stringResource(R.string.update_settings_auto_toggle_desc),
+                        text = if (updateState.autoUpdateCheckEnabled) {
+                            stringResource(
+                                R.string.update_settings_auto_toggle_desc,
+                                AppUpdateManager.formatUpdateIntervalGerman(currentInterval)
+                            )
+                        } else {
+                            stringResource(R.string.update_settings_auto_toggle_desc_off)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -777,6 +803,92 @@ fun AppUpdatesSettingsContent(
                     onCheckedChange = onToggleAutoCheck,
                     modifier = Modifier.testTag("auto_update_check_switch")
                 )
+            }
+
+            AnimatedVisibility(visible = updateState.autoUpdateCheckEnabled) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.update_settings_interval_label),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        AppUpdateManager.AUTO_UPDATE_INTERVAL_PRESETS.forEach { presetMinutes ->
+                            FilterChip(
+                                selected = !showCustomInput && currentInterval == presetMinutes,
+                                onClick = {
+                                    showCustomInput = false
+                                    onSelectAutoUpdateInterval(presetMinutes)
+                                },
+                                label = { Text(AppUpdateManager.formatUpdateIntervalShort(presetMinutes)) },
+                                modifier = Modifier.testTag("update_interval_$presetMinutes")
+                            )
+                        }
+                        FilterChip(
+                            selected = showCustomInput || isCustomInterval,
+                            onClick = {
+                                customMinutesText = currentInterval.toString()
+                                showCustomInput = !showCustomInput
+                            },
+                            label = {
+                                Text(
+                                    if (isCustomInterval && !showCustomInput) {
+                                        "${stringResource(R.string.update_settings_interval_custom)} (${AppUpdateManager.formatUpdateIntervalShort(currentInterval)})"
+                                    } else {
+                                        stringResource(R.string.update_settings_interval_custom)
+                                    }
+                                )
+                            },
+                            modifier = Modifier.testTag("update_interval_custom_chip")
+                        )
+                    }
+
+                    AnimatedVisibility(visible = showCustomInput) {
+                        val parsedCustom = customMinutesText.toIntOrNull()
+                        val isValidCustom = parsedCustom != null &&
+                            parsedCustom in AppUpdateManager.MIN_AUTO_UPDATE_INTERVAL_MINUTES..AppUpdateManager.MAX_AUTO_UPDATE_INTERVAL_MINUTES
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = customMinutesText,
+                                onValueChange = { raw ->
+                                    customMinutesText = raw.filter(Char::isDigit).take(5)
+                                },
+                                label = { Text(stringResource(R.string.update_settings_interval_custom_label)) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("update_interval_custom_input")
+                            )
+                            FilledTonalButton(
+                                onClick = {
+                                    if (parsedCustom != null && isValidCustom) {
+                                        onSelectAutoUpdateInterval(parsedCustom)
+                                        showCustomInput = false
+                                    }
+                                },
+                                enabled = isValidCustom,
+                                modifier = Modifier
+                                    .height(52.dp)
+                                    .testTag("update_interval_custom_apply")
+                            ) {
+                                Text(stringResource(R.string.update_settings_interval_apply))
+                            }
+                        }
+                    }
+                }
             }
 
             Row(

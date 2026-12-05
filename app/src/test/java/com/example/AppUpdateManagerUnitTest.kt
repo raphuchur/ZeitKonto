@@ -37,6 +37,26 @@ class AppUpdateManagerUnitTest {
     }
 
     @Test
+    fun configurableUpdateIntervalSupportsShortIntervalsLike5MinutesAndClampsBounds() {
+        val now = 1_765_000_000_000L
+        val fourMinutesAgo = now - (4L * 60_000L)
+        val fiveMinutesAgo = now - (5L * 60_000L)
+
+        assertFalse(AppUpdateManager.shouldRunAutoUpdateCheck(true, fourMinutesAgo, 5, now))
+        assertTrue(AppUpdateManager.shouldRunAutoUpdateCheck(true, fiveMinutesAgo, 5, now))
+        assertFalse(AppUpdateManager.shouldRunAutoUpdateCheck(false, fiveMinutesAgo, 5, now))
+        assertTrue(AppUpdateManager.shouldRunAutoUpdateCheck(true, null, 5, now))
+
+        assertEquals(1, AppUpdateManager.sanitizeUpdateIntervalMinutes(0))
+        assertEquals(10_080, AppUpdateManager.sanitizeUpdateIntervalMinutes(99_999))
+        assertEquals("5 Minuten", AppUpdateManager.formatUpdateIntervalGerman(5))
+        assertEquals("1 Stunde", AppUpdateManager.formatUpdateIntervalGerman(60))
+        assertEquals("24 Stunden", AppUpdateManager.formatUpdateIntervalGerman(1440))
+        assertEquals("5 Min.", AppUpdateManager.formatUpdateIntervalShort(5))
+        assertEquals("24 Std.", AppUpdateManager.formatUpdateIntervalShort(1440))
+    }
+
+    @Test
     fun parseLatestReleaseSelectsSignedApkAndIgnoresDebugAssets() {
         val json = """
             {

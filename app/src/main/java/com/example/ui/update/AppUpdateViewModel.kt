@@ -62,6 +62,7 @@ data class ChangelogHistoryState(
 data class AppUpdateUiState(
     val installedVersion: String = BuildConfig.VERSION_NAME,
     val autoUpdateCheckEnabled: Boolean = true,
+    val autoUpdateIntervalMinutes: Int = AppUpdateManager.DEFAULT_AUTO_UPDATE_INTERVAL_MINUTES,
     val lastUpdateCheckMillis: Long? = null,
     val dismissedUpdateVersion: String? = null,
     val status: UpdateStatus = UpdateStatus.Idle,
@@ -100,7 +101,8 @@ class AppUpdateViewModel(
     private val snackbarMessageFlow = MutableStateFlow<String?>(null)
     private val changelogHistoryFlow = MutableStateFlow(ChangelogHistoryState())
 
-    private var hasTriggeredDailyCheck = false
+    private var hasRunStartupCleanup = false
+    private var lastAutoAttemptMillis: Long? = null
     private var hasFetchedRemoteHistory = false
     private var checkJob: Job? = null
     private var downloadJob: Job? = null
@@ -137,6 +139,7 @@ class AppUpdateViewModel(
         AppUpdateUiState(
             installedVersion = BuildConfig.VERSION_NAME,
             autoUpdateCheckEnabled = prefs.autoUpdateCheckEnabled,
+            autoUpdateIntervalMinutes = prefs.autoUpdateIntervalMinutes,
             lastUpdateCheckMillis = prefs.lastUpdateCheckMillis,
             dismissedUpdateVersion = prefs.dismissedUpdateVersion,
             status = core.status,
@@ -152,20 +155,42 @@ class AppUpdateViewModel(
     )
 
     fun runDailyCheckIfDue(context: Context) {
-        if (hasTriggeredDailyCheck) return
-        hasTriggeredDailyCheck = true
+        runAutoCheckIfDue(context)
+    }
+
+    fun runAutoCheckIfDue(context: Context) {
         val appContext = context.applicationContext
+        val shouldCleanup = !hasRunStartupCleanup
+        if (shouldCleanup) {
+            hasRunStartupCleanup = true
+        }
 
         viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                AppUpdateManager.cleanupAppCaches(appContext)
+            if (shouldCleanup) {
+                withContext(Dispatchers.IO) {
+                    AppUpdateManager.cleanupAppCaches(appContext)
+                }
+            }
+            if (statusFlow.value is UpdateStatus.Checking ||
+                statusFlow.value is UpdateStatus.Downloading
+            ) {
+                return@launch
             }
             val prefs = repository.getPreferencesSnapshot()
-            if (AppUpdateManager.shouldRunDailyCheck(
+            val now = System.currentTimeMillis()
+            val lastReferenceMillis = listOfNotNull(
+                prefs.lastUpdateCheckMillis,
+                lastAutoAttemptMillis
+            ).maxOrNull()
+
+            if (AppUpdateManager.shouldRunAutoUpdateCheck(
                     autoEnabled = prefs.autoUpdateCheckEnabled,
-                    lastCheckMillis = prefs.lastUpdateCheckMillis
+                    lastCheckMillis = lastReferenceMillis,
+                    intervalMinutes = prefs.autoUpdateIntervalMinutes,
+                    nowMillis = now
                 )
             ) {
+                lastAutoAttemptMillis = now
                 executeUpdateCheck(isManual = false)
             }
         }
@@ -262,6 +287,20 @@ class AppUpdateViewModel(
     fun setAutoUpdateCheckEnabled(enabled: Boolean) {
         viewModelScope.launch {
             repository.setAutoUpdateCheckEnabled(enabled)
+            if (enabled) {
+                lastAutoAttemptMillis = null
+            }
+        }
+    }
+
+    fun setAutoUpdateIntervalMinutes(minutes: Int, context: Context) {
+        val safe = AppUpdateManager.sanitizeUpdateIntervalMinutes(minutes)
+        viewModelScope.launch {
+            repository.setAutoUpdateIntervalMinutes(safe)
+            lastAutoAttemptMillis = null
+            snackbarMessageFlow.value =
+                "Update-Prüfung auf alle ${AppUpdateManager.formatUpdateIntervalGerman(safe)} eingestellt."
+            runAutoCheckIfDue(context)
         }
     }
 
@@ -278,19 +317,22 @@ class AppUpdateViewModel(
     fun closeUpdateSheet(context: Context) {
         showUpdateSheetFlow.value = false
         val appContext = context.applicationContext
-        val current = statusFlow.value
-        if (current is UpdateStatus.ReadyToInstall || current is UpdateStatus.Error) {
-            val release = when (current) {
-                is UpdateStatus.ReadyToInstall -> current.release
-                is UpdateStatus.Error -> current.release
-                else -> null
+        when (val current = statusFlow.value) {
+            is UpdateStatus.ReadyToInstall -> {
+                statusFlow.value = UpdateStatus.UpdateAvailable(current.release)
+                viewModelScope.launch(Dispatchers.IO) {
+                    AppUpdateManager.cleanupCachedUpdates(appContext)
+                }
             }
-            if (release != null) {
-                statusFlow.value = UpdateStatus.UpdateAvailable(release)
+
+            is UpdateStatus.Error -> {
+                current.release?.let { statusFlow.value = UpdateStatus.UpdateAvailable(it) }
+                viewModelScope.launch(Dispatchers.IO) {
+                    AppUpdateManager.cleanupCachedUpdates(appContext)
+                }
             }
-            viewModelScope.launch(Dispatchers.IO) {
-                AppUpdateManager.cleanupCachedUpdates(appContext)
-            }
+
+            else -> Unit
         }
     }
 

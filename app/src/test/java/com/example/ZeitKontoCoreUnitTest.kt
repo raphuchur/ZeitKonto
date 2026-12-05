@@ -225,4 +225,24 @@ class ZeitKontoCoreUnitTest {
         val parsed = BackupManager.parseAndValidateBackup(json).getOrThrow()
         assertEquals(com.example.util.BreakPolicy.AUTO_STATUTORY_BREAK, parsed.defaultBreakMinutes)
     }
+
+    @Test
+    fun autoClockOutPolicy_triggersExactlyAt10Hours45Minutes() {
+        val startedAt = 1_700_000_000_000L
+        assertEquals(645, com.example.util.AutoClockOutPolicy.MAX_GROSS_SESSION_MINUTES)
+        assertEquals(
+            startedAt + (645L * 60_000L),
+            com.example.util.AutoClockOutPolicy.computeAutoEndMillis(startedAt)
+        )
+
+        val oneSecondBefore = startedAt + (645L * 60_000L) - 1_000L
+        val exactLimit = startedAt + (645L * 60_000L)
+        val oneHourPast = exactLimit + (60L * 60_000L)
+
+        assertFalse(com.example.util.AutoClockOutPolicy.isExpired(startedAt, oneSecondBefore))
+        assertEquals(1_000L, com.example.util.AutoClockOutPolicy.remainingMillis(startedAt, oneSecondBefore))
+        assertTrue(com.example.util.AutoClockOutPolicy.isExpired(startedAt, exactLimit))
+        assertEquals(0L, com.example.util.AutoClockOutPolicy.remainingMillis(startedAt, exactLimit))
+        assertTrue(com.example.util.AutoClockOutPolicy.isExpired(startedAt, oneHourPast))
+    }
 }

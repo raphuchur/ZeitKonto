@@ -77,6 +77,48 @@ class TimeTrackerRepository(
         notifyClockDataMutated()
     }
 
+    suspend fun savePendingAutoClockOut(
+        startedAtMillis: Long,
+        endedAtMillis: Long,
+        grossMinutes: Int,
+        breakMinutes: Int,
+        note: String,
+        startTimeMinutes: Int = DateTimeUtils.millisToMinutesOfDayLocal(startedAtMillis),
+        endTimeMinutes: Int = DateTimeUtils.millisToMinutesOfDayLocal(endedAtMillis)
+    ) {
+        val safeGross = grossMinutes.coerceAtLeast(1)
+        val safeBreak = breakMinutes.coerceIn(0, safeGross)
+        val netMinutes = (safeGross - safeBreak).coerceAtLeast(0)
+        val epochDay = DateTimeUtils.millisToEpochDayLocal(startedAtMillis)
+        val yearMonth = DateTimeUtils.epochDayToYearMonth(epochDay).toStorageString()
+        val now = System.currentTimeMillis()
+
+        val entity = TimeEntryEntity(
+            uuid = UUID.randomUUID().toString(),
+            type = EntryType.WORK.storageValue,
+            dateEpochDay = epochDay,
+            yearMonth = yearMonth,
+            startTimeMinutes = startTimeMinutes.coerceIn(0, 1439),
+            endTimeMinutes = endTimeMinutes.coerceIn(0, 1439),
+            grossMinutes = safeGross,
+            breakMinutes = safeBreak,
+            netMinutes = netMinutes,
+            signedMinutes = netMinutes,
+            note = note.trim(),
+            source = EntrySource.CLOCK.storageValue,
+            createdAtMillis = now,
+            updatedAtMillis = now
+        )
+        dao.insert(entity)
+        preferences.clearPendingAutoClockOut()
+        notifyClockDataMutated()
+    }
+
+    suspend fun discardPendingAutoClockOut() {
+        preferences.clearPendingAutoClockOut()
+        notifyClockDataMutated()
+    }
+
     suspend fun addWorkEntry(
         dateEpochDay: Long,
         startTimeMinutes: Int?,
@@ -234,6 +276,9 @@ class TimeTrackerRepository(
 
     suspend fun setAutoUpdateCheckEnabled(enabled: Boolean) =
         preferences.setAutoUpdateCheckEnabled(enabled)
+
+    suspend fun setAutoUpdateIntervalMinutes(minutes: Int) =
+        preferences.setAutoUpdateIntervalMinutes(minutes)
 
     suspend fun recordUpdateCheckTimestamp(millis: Long = System.currentTimeMillis()) =
         preferences.setLastUpdateCheckMillis(millis)

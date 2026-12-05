@@ -72,10 +72,13 @@ import com.example.ui.components.ProfileOnboardingDialog
 import com.example.ui.components.SdBookingSheet
 import com.example.ui.components.UpdateDetailsSheet
 import com.example.ui.components.WorkEntrySheet
+import com.example.util.AutoClockOutPolicy
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.example.ui.screens.BackupSettingsScreen
 import com.example.ui.screens.ClockScreen
 import com.example.ui.screens.HistoryScreen
@@ -141,6 +144,7 @@ fun ZeitKontoApp(
 
     var selectedTab by remember { mutableStateOf(ZeitKontoTab.CLOCK) }
     var pendingClockOutMillis by remember { mutableStateOf<Long?>(null) }
+    var dismissedAutoReviewStartMillis by remember { mutableStateOf<Long?>(null) }
     var showManualWorkSheet by remember { mutableStateOf(false) }
     var showSdBookingSheet by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<TimeEntryEntity?>(null) }
@@ -167,10 +171,51 @@ fun ZeitKontoApp(
     }
 
     LaunchedEffect(Unit) {
-        updateViewModel.runDailyCheckIfDue(context)
+        updateViewModel.runAutoCheckIfDue(context)
         autoBackupViewModel.runDailyBackupIfDue()
         coroutineScope.launch(Dispatchers.IO) {
             ClockSystemSync.syncAll(context)
+        }
+    }
+
+    // Foreground watcher: automatically clock out active session if 10h 45m elapses while app is open
+    LaunchedEffect(uiState.activeSession?.startedAtMillis) {
+        val startedAt = uiState.activeSession?.startedAtMillis ?: return@LaunchedEffect
+        while (true) {
+            if (AutoClockOutPolicy.isExpired(startedAt)) {
+                withContext(Dispatchers.IO) {
+                    ClockSystemSync.syncAll(context)
+                }
+                break
+            }
+            val remaining = AutoClockOutPolicy.remainingMillis(startedAt)
+            delay(remaining.coerceIn(1_000L, 30_000L))
+        }
+    }
+
+    // Periodic foreground update check respecting configurable interval (e.g. 5 min or 24h)
+    LaunchedEffect(
+        updateState.autoUpdateCheckEnabled,
+        updateState.autoUpdateIntervalMinutes,
+        updateState.lastUpdateCheckMillis
+    ) {
+        if (!updateState.autoUpdateCheckEnabled) return@LaunchedEffect
+        val intervalMillis = AppUpdateManager
+            .sanitizeUpdateIntervalMinutes(updateState.autoUpdateIntervalMinutes)
+            .toLong() * 60_000L
+        while (true) {
+            val lastCheck = updateState.lastUpdateCheckMillis
+            val waitMillis = if (lastCheck == null) {
+                0L
+            } else {
+                ((lastCheck + intervalMillis) - System.currentTimeMillis()).coerceAtLeast(0L)
+            }
+            if (waitMillis > 0L) {
+                delay(waitMillis.coerceAtMost(60_000L))
+            } else {
+                updateViewModel.runAutoCheckIfDue(context)
+                delay(intervalMillis.coerceAtMost(60_000L))
+            }
         }
     }
 
@@ -189,6 +234,7 @@ fun ZeitKontoApp(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 updateViewModel.refreshInstallPermissionState(context)
+                updateViewModel.runAutoCheckIfDue(context)
                 autoBackupViewModel.refreshPermissionState()
                 val nowEnabled = ClockNotificationManager.hasNotificationPermission(context)
                 notificationsEnabled = nowEnabled
@@ -392,6 +438,9 @@ fun ZeitKontoApp(
                                 bannerRelease = updateState.bannerRelease,
                                 onOpenUpdateDetails = updateViewModel::openUpdateSheet,
                                 onDismissUpdateBanner = updateViewModel::dismissBannerForCurrentRelease,
+                                onOpenAutoClockOutReview = {
+                                    dismissedAutoReviewStartMillis = null
+                                },
                                 onClockIn = {
                                     viewModel.clockIn()
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -479,6 +528,9 @@ fun ZeitKontoApp(
                                     }
                                 },
                                 onToggleAutoUpdateCheck = updateViewModel::setAutoUpdateCheckEnabled,
+                                onSelectAutoUpdateInterval = { minutes ->
+                                    updateViewModel.setAutoUpdateIntervalMinutes(minutes, context)
+                                },
                                 onCheckUpdatesNow = updateViewModel::checkForUpdateManually,
                                 onOpenAvailableUpdate = updateViewModel::openUpdateSheet,
                                 onOpenChangelogHistory = updateViewModel::openChangelogHistory,
@@ -498,6 +550,11 @@ fun ZeitKontoApp(
 
             val activeSession = uiState.activeSession
             val clockOutMillis = pendingClockOutMillis
+            val pendingAutoReview = uiState.pendingAutoClockOut
+            val showAutoReviewSheet = pendingAutoReview != null &&
+                dismissedAutoReviewStartMillis != pendingAutoReview.startedAtMillis &&
+                !(activeSession != null && clockOutMillis != null)
+
             if (activeSession != null && clockOutMillis != null) {
                 ClockOutConfirmationSheet(
                     startedAtMillis = activeSession.startedAtMillis,
@@ -516,6 +573,35 @@ fun ZeitKontoApp(
                             endTimeMinutes = endTimeMinutes
                         )
                         pendingClockOutMillis = null
+                    }
+                )
+            } else if (pendingAutoReview != null &&
+                dismissedAutoReviewStartMillis != pendingAutoReview.startedAtMillis
+            ) {
+                ClockOutConfirmationSheet(
+                    startedAtMillis = pendingAutoReview.startedAtMillis,
+                    endedAtMillis = pendingAutoReview.autoEndedAtMillis,
+                    initialNote = pendingAutoReview.note,
+                    defaultBreakMinutes = uiState.defaultBreakMinutes,
+                    isAutoClockOutReview = true,
+                    onDismiss = {
+                        dismissedAutoReviewStartMillis = pendingAutoReview.startedAtMillis
+                    },
+                    onDiscard = {
+                        dismissedAutoReviewStartMillis = null
+                        viewModel.discardPendingAutoClockOut()
+                    },
+                    onConfirm = { startTimeMinutes, endTimeMinutes, grossMinutes, breakMinutes, note ->
+                        dismissedAutoReviewStartMillis = null
+                        viewModel.confirmPendingAutoClockOut(
+                            startedAtMillis = pendingAutoReview.startedAtMillis,
+                            endedAtMillis = pendingAutoReview.autoEndedAtMillis,
+                            grossMinutes = grossMinutes,
+                            breakMinutes = breakMinutes,
+                            note = note,
+                            startTimeMinutes = startTimeMinutes,
+                            endTimeMinutes = endTimeMinutes
+                        )
                     }
                 )
             }
@@ -678,6 +764,7 @@ fun ZeitKontoApp(
             }
 
             val noOtherModalOpen = pendingClockOutMillis == null &&
+                !showAutoReviewSheet &&
                 !showManualWorkSheet &&
                 !showSdBookingSheet &&
                 editingEntry == null &&

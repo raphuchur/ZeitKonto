@@ -17,6 +17,7 @@ import com.example.data.pdf.PdfReportScope
 import com.example.data.pdf.ReportPdfData
 import com.example.data.preferences.ActiveClockSession
 import com.example.data.preferences.AppPreferences
+import com.example.data.preferences.PendingAutoClockOut
 import com.example.data.preferences.UserProfile
 import com.example.data.repository.TimeTrackerRepository
 import com.example.util.BreakPolicy
@@ -87,6 +88,7 @@ data class TimeTrackerUiState(
     val totalBalanceMinutes: Int = 0,
     val currentMonthNetMinutes: Int = 0,
     val activeSession: ActiveClockSession? = null,
+    val pendingAutoClockOut: PendingAutoClockOut? = null,
     val defaultSdMinutes: Int = 450,
     val defaultBreakMinutes: Int = BreakPolicy.AUTO_STATUTORY_BREAK,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -277,6 +279,7 @@ class TimeTrackerViewModel(
             totalBalanceMinutes = totalBalance,
             currentMonthNetMinutes = currentMonthNet,
             activeSession = prefs.activeSession,
+            pendingAutoClockOut = prefs.pendingAutoClockOut,
             defaultSdMinutes = prefs.defaultSdMinutes,
             defaultBreakMinutes = prefs.defaultBreakMinutes,
             themeMode = prefs.themeMode,
@@ -343,6 +346,38 @@ class TimeTrackerViewModel(
             val net = (grossMinutes - breakMinutes).coerceAtLeast(0)
             snackbarMessageFlow.value =
                 "Ausgestempelt: ${DateTimeUtils.formatSignedHoursMinutes(net)} gutgeschrieben."
+        }
+    }
+
+    fun confirmPendingAutoClockOut(
+        startedAtMillis: Long,
+        endedAtMillis: Long,
+        grossMinutes: Int,
+        breakMinutes: Int,
+        note: String,
+        startTimeMinutes: Int = DateTimeUtils.millisToMinutesOfDayLocal(startedAtMillis),
+        endTimeMinutes: Int = DateTimeUtils.millisToMinutesOfDayLocal(endedAtMillis)
+    ) {
+        viewModelScope.launch {
+            repository.savePendingAutoClockOut(
+                startedAtMillis = startedAtMillis,
+                endedAtMillis = endedAtMillis,
+                grossMinutes = grossMinutes,
+                breakMinutes = breakMinutes,
+                note = note,
+                startTimeMinutes = startTimeMinutes,
+                endTimeMinutes = endTimeMinutes
+            )
+            val net = (grossMinutes - breakMinutes).coerceAtLeast(0)
+            snackbarMessageFlow.value =
+                "Arbeitszeit übernommen: ${DateTimeUtils.formatSignedHoursMinutes(net)} gutgeschrieben."
+        }
+    }
+
+    fun discardPendingAutoClockOut() {
+        viewModelScope.launch {
+            repository.discardPendingAutoClockOut()
+            snackbarMessageFlow.value = "Automatische Erfassung verworfen."
         }
     }
 
@@ -459,7 +494,11 @@ class TimeTrackerViewModel(
     fun setDefaultBreakMinutes(minutes: Int) {
         viewModelScope.launch {
             repository.setDefaultBreakMinutes(minutes)
-            snackbarMessageFlow.value = "Standard-Pausenabzug auf $minutes Min. gesetzt."
+            snackbarMessageFlow.value = if (BreakPolicy.isAutomatic(minutes)) {
+                "Standard-Pausenabzug auf gesetzliche Mindestpause gesetzt."
+            } else {
+                "Standard-Pausenabzug auf $minutes Min. gesetzt."
+            }
         }
     }
 

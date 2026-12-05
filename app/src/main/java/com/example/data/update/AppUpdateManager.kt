@@ -105,7 +105,11 @@ class AppUpdateManager(
             "https://github.com/$GITHUB_OWNER/$GITHUB_REPO"
         const val RELEASES_WEB_URL =
             "https://github.com/$GITHUB_OWNER/$GITHUB_REPO/releases/latest"
-        const val DAILY_CHECK_INTERVAL_MILLIS = 24L * 60L * 60L * 1000L
+        const val DEFAULT_AUTO_UPDATE_INTERVAL_MINUTES = 24 * 60 // 24 Stunden
+        const val MIN_AUTO_UPDATE_INTERVAL_MINUTES = 1
+        const val MAX_AUTO_UPDATE_INTERVAL_MINUTES = 7 * 24 * 60 // 7 Tage
+        val AUTO_UPDATE_INTERVAL_PRESETS = listOf(5, 15, 60, 360, 1440)
+        const val DAILY_CHECK_INTERVAL_MILLIS = DEFAULT_AUTO_UPDATE_INTERVAL_MINUTES * 60L * 1000L
         const val STALE_EXPORT_MAX_AGE_MILLIS = 24L * 60L * 60L * 1000L
         private const val UPDATES_CACHE_DIR = "updates"
         private const val EXPORTS_CACHE_DIR = "exports"
@@ -118,6 +122,17 @@ class AppUpdateManager(
         )
 
         val LOCAL_FALLBACK_CHANGELOG: List<ReleaseChangelogEntry> = listOf(
+            ReleaseChangelogEntry(
+                versionName = "2.3.0",
+                tagName = "v2.3.0",
+                title = "ZeitKonto v2.3.0",
+                publishedDateFormatted = "05.12.2026",
+                releaseNotes = """
+                    ### Hinzugefügt
+                    - **Automatisches Ausstempeln nach 10:45 Std.:** Beendet laufende Sitzungen nach 10 Std. Arbeitszeit inkl. 45 Min. Pause automatisch und fragt beim nächsten Öffnen der App nach der tatsächlichen Arbeitszeit (direkt anpassbar oder so übernehmbar).
+                    - **Einstellbare Update-Abfragehäufigkeit:** Standardmäßig 24 Stunden, jetzt frei konfigurierbar (z. B. **5 Min.**, **15 Min.**, **1 Std.**, **6 Std.**, **24 Std.** oder eigenes Minuten-Intervall).
+                """.trimIndent()
+            ),
             ReleaseChangelogEntry(
                 versionName = "2.2.0",
                 tagName = "v2.2.0",
@@ -288,14 +303,56 @@ class AppUpdateManager(
             .followSslRedirects(true)
             .build()
 
+        fun sanitizeUpdateIntervalMinutes(minutes: Int): Int {
+            return minutes.coerceIn(
+                MIN_AUTO_UPDATE_INTERVAL_MINUTES,
+                MAX_AUTO_UPDATE_INTERVAL_MINUTES
+            )
+        }
+
+        fun shouldRunAutoUpdateCheck(
+            autoEnabled: Boolean,
+            lastCheckMillis: Long?,
+            intervalMinutes: Int = DEFAULT_AUTO_UPDATE_INTERVAL_MINUTES,
+            nowMillis: Long = System.currentTimeMillis()
+        ): Boolean {
+            if (!autoEnabled) return false
+            if (lastCheckMillis == null) return true
+            val intervalMillis = sanitizeUpdateIntervalMinutes(intervalMinutes).toLong() * 60_000L
+            return (nowMillis - lastCheckMillis) >= intervalMillis
+        }
+
         fun shouldRunDailyCheck(
             autoEnabled: Boolean,
             lastCheckMillis: Long?,
             nowMillis: Long = System.currentTimeMillis()
         ): Boolean {
-            if (!autoEnabled) return false
-            if (lastCheckMillis == null) return true
-            return (nowMillis - lastCheckMillis) >= DAILY_CHECK_INTERVAL_MILLIS
+            return shouldRunAutoUpdateCheck(
+                autoEnabled = autoEnabled,
+                lastCheckMillis = lastCheckMillis,
+                intervalMinutes = DEFAULT_AUTO_UPDATE_INTERVAL_MINUTES,
+                nowMillis = nowMillis
+            )
+        }
+
+        fun formatUpdateIntervalGerman(minutes: Int): String {
+            val safe = sanitizeUpdateIntervalMinutes(minutes)
+            return when {
+                safe == 1 -> "1 Minute"
+                safe < 60 -> "$safe Minuten"
+                safe == 60 -> "1 Stunde"
+                safe % 60 == 0 -> "${safe / 60} Stunden"
+                else -> "${safe / 60} Std. ${safe % 60} Min."
+            }
+        }
+
+        fun formatUpdateIntervalShort(minutes: Int): String {
+            val safe = sanitizeUpdateIntervalMinutes(minutes)
+            return when {
+                safe < 60 -> "$safe Min."
+                safe % 60 == 0 -> "${safe / 60} Std."
+                else -> "${safe / 60}h ${safe % 60}m"
+            }
         }
 
         fun normalizeVersion(raw: String): String {

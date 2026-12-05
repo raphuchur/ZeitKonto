@@ -6,6 +6,12 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) 
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-05
+
+### Hinzugefügt
+- **Automatisches Ausstempeln nach 10:45 Std.:** Aktive Stempelsitzungen werden nach maximal **10 Stunden Arbeitszeit inkl. 45 Minuten Pause (10:45 Std.)** automatisch beendet (auch im Hintergrund) und informieren per Benachrichtigung. Beim nächsten Öffnen der App fragt ZeitKonto direkt nach der tatsächlichen Arbeitszeit – diese lässt sich sofort anpassen, unverändert übernehmen oder verwerfen.
+- **Konfigurierbare Update-Abfragehäufigkeit:** Unter *Einstellungen → App-Updates & Changelog* lässt sich das Prüfintervall nun frei einstellen (**Standard: 24 Stunden**, Schnellauswahl inkl. **5 Min.**, **15 Min.**, **1 Std.**, **6 Std.**, **24 Std.** sowie eigenes Minuten-Intervall).
+
 ## [2.2.0] - 2026-12-05
 
 ### Hinzugefügt

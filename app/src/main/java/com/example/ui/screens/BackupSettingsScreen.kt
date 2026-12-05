@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Badge
@@ -37,7 +38,6 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Share
@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.local.ThemeMode
+import com.example.data.update.AppUpdateManager
 import com.example.ui.PendingImportPreview
 import com.example.ui.TimeTrackerUiState
 import com.example.ui.backup.AutoBackupUiState
@@ -116,6 +117,7 @@ fun BackupSettingsScreen(
     notificationsEnabled: Boolean,
     onManageNotificationsClick: () -> Unit,
     onToggleAutoUpdateCheck: (Boolean) -> Unit,
+    onSelectAutoUpdateInterval: (Int) -> Unit,
     onCheckUpdatesNow: () -> Unit,
     onOpenAvailableUpdate: () -> Unit,
     onOpenChangelogHistory: () -> Unit,
@@ -181,6 +183,10 @@ fun BackupSettingsScreen(
     val availableRelease = updateState.activeRelease
     val updatesSubtitle = if (availableRelease != null) {
         stringResource(R.string.settings_group_updates_subtitle_available, availableRelease.versionName)
+    } else if (updateState.autoUpdateCheckEnabled) {
+        "Version v${updateState.installedVersion} · Auto alle ${
+            AppUpdateManager.formatUpdateIntervalShort(updateState.autoUpdateIntervalMinutes)
+        }"
     } else {
         stringResource(R.string.settings_group_updates_subtitle_installed, updateState.installedVersion)
     }
@@ -524,6 +530,7 @@ fun BackupSettingsScreen(
                 AppUpdatesSettingsContent(
                     updateState = updateState,
                     onToggleAutoCheck = onToggleAutoUpdateCheck,
+                    onSelectAutoUpdateInterval = onSelectAutoUpdateInterval,
                     onCheckNow = onCheckUpdatesNow,
                     onOpenAvailableUpdate = onOpenAvailableUpdate,
                     onOpenChangelogHistory = onOpenChangelogHistory,
@@ -551,7 +558,7 @@ fun BackupSettingsScreen(
                     AboutActionRow(
                         title = stringResource(R.string.about_guide_title),
                         subtitle = stringResource(R.string.about_guide_subtitle),
-                        leadingIcon = Icons.Outlined.MenuBook,
+                        leadingIcon = Icons.AutoMirrored.Outlined.MenuBook,
                         trailingIcon = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                         trailingContentDescription = stringResource(R.string.about_guide_title),
                         testTag = "settings_about_guide_row",

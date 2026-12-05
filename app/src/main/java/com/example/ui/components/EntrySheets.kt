@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.TimerOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -84,7 +86,9 @@ fun ClockOutConfirmationSheet(
         grossMinutes: Int,
         breakMinutes: Int,
         note: String
-    ) -> Unit
+    ) -> Unit,
+    isAutoClockOutReview: Boolean = false,
+    onDiscard: (() -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val computedMinutes = ((endedAtMillis - startedAtMillis).coerceAtLeast(60_000L) / 60_000.0)
@@ -95,22 +99,26 @@ fun ClockOutConfirmationSheet(
     val initialEndMinutes = DateTimeUtils.millisToMinutesOfDayLocal(endedAtMillis)
     val startEpochDay = DateTimeUtils.millisToEpochDayLocal(startedAtMillis)
     val endEpochDay = DateTimeUtils.millisToEpochDayLocal(endedAtMillis)
+    val isOvernightSession = endEpochDay > startEpochDay
 
-    var startMinutes by remember { mutableIntStateOf(initialStartMinutes) }
-    var endMinutes by remember { mutableIntStateOf(initialEndMinutes) }
-    var timesEditedManually by remember { mutableStateOf(false) }
+    var startMinutes by remember(startedAtMillis, endedAtMillis) { mutableIntStateOf(initialStartMinutes) }
+    var endMinutes by remember(startedAtMillis, endedAtMillis) { mutableIntStateOf(initialEndMinutes) }
+    var timesEditedManually by remember(startedAtMillis, endedAtMillis) { mutableStateOf(false) }
     var showStartTimePicker by remember { mutableStateOf(false) }
     var showEndTimePicker by remember { mutableStateOf(false) }
+    var showDiscardConfirm by remember { mutableStateOf(false) }
 
-    var hoursText by remember { mutableStateOf((computedMinutes / 60).toString()) }
-    var minutesText by remember { mutableStateOf((computedMinutes % 60).toString()) }
-    var breakEditedManually by remember { mutableStateOf(false) }
-    var breakText by remember {
+    val initialHoursText = (computedMinutes / 60).toString()
+    val initialMinutesText = (computedMinutes % 60).toString()
+    var hoursText by remember(startedAtMillis, endedAtMillis) { mutableStateOf(initialHoursText) }
+    var minutesText by remember(startedAtMillis, endedAtMillis) { mutableStateOf(initialMinutesText) }
+    var breakEditedManually by remember(startedAtMillis, endedAtMillis) { mutableStateOf(false) }
+    var breakText by remember(startedAtMillis, endedAtMillis) {
         mutableStateOf(
             BreakPolicy.resolveDefaultBreakMinutes(defaultBreakMinutes, computedMinutes).toString()
         )
     }
-    var note by remember { mutableStateOf(initialNote) }
+    var note by remember(startedAtMillis, endedAtMillis) { mutableStateOf(initialNote) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val grossMinutes = ((hoursText.toIntOrNull() ?: 0).coerceAtLeast(0) * 60) +
@@ -125,9 +133,18 @@ fun ClockOutConfirmationSheet(
     val breakMinutes = (breakText.toIntOrNull() ?: 0).coerceAtLeast(0)
     val netMinutes = (grossMinutes - breakMinutes).coerceAtLeast(0)
     val extended = LocalZeitKontoColors.current
+    val hasUserAdjusted = timesEditedManually ||
+        breakEditedManually ||
+        hoursText != initialHoursText ||
+        minutesText != initialMinutesText ||
+        note != initialNote
 
     fun syncDurationFromTimes(newStart: Int, newEnd: Int) {
-        val diff = newEnd - newStart
+        val diff = if (isOvernightSession && newEnd < newStart) {
+            (1440 - newStart) + newEnd
+        } else {
+            newEnd - newStart
+        }
         if (diff > 0) {
             hoursText = (diff / 60).toString()
             minutesText = (diff % 60).toString()
@@ -143,8 +160,12 @@ fun ClockOutConfirmationSheet(
         val h = (newHoursText.toIntOrNull() ?: 0).coerceAtLeast(0)
         val m = (newMinutesText.toIntOrNull() ?: 0).coerceIn(0, 59)
         val total = h * 60 + m
-        if (total > 0 && startMinutes + total <= 1439) {
-            endMinutes = startMinutes + total
+        if (total > 0) {
+            if (startMinutes + total <= 1439) {
+                endMinutes = startMinutes + total
+            } else if (isOvernightSession && total < 1440) {
+                endMinutes = (startMinutes + total) % 1440
+            }
         }
     }
 
@@ -167,15 +188,79 @@ fun ClockOutConfirmationSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.sheet_clock_out_title),
+                    text = if (isAutoClockOutReview) {
+                        stringResource(R.string.sheet_auto_clock_out_title)
+                    } else {
+                        stringResource(R.string.sheet_clock_out_title)
+                    },
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.weight(1f)
                 )
-                Text(
-                    text = DateTimeUtils.formatEpochDayGermanShort(startEpochDay),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = DateTimeUtils.formatEpochDayGermanShort(startEpochDay),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    if (isAutoClockOutReview && onDiscard != null) {
+                        IconButton(
+                            onClick = { showDiscardConfirm = true },
+                            modifier = Modifier.testTag("auto_clockout_discard_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Delete,
+                                contentDescription = stringResource(R.string.action_discard_session),
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (isAutoClockOutReview) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("auto_clockout_info_banner")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.TimerOff,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier
+                                .padding(top = 2.dp)
+                                .size(20.dp)
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.auto_clock_out_banner_title),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Text(
+                                text = stringResource(R.string.auto_clock_out_banner_body),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.9f)
+                            )
+                        }
+                    }
+                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -292,12 +377,21 @@ fun ClockOutConfirmationSheet(
                         .height(50.dp)
                         .testTag("clockout_cancel_button")
                 ) {
-                    Text(stringResource(R.string.action_cancel))
+                    Text(
+                        if (isAutoClockOutReview) {
+                            stringResource(R.string.action_later)
+                        } else {
+                            stringResource(R.string.action_cancel)
+                        }
+                    )
                 }
                 Button(
                     onClick = {
+                        val invalidRange = timesEditedManually && (
+                            if (isOvernightSession) endMinutes == startMinutes else endMinutes <= startMinutes
+                        )
                         when {
-                            timesEditedManually && endMinutes <= startMinutes ->
+                            invalidRange ->
                                 errorMessage = "Die Ausstempelzeit muss nach der Einstempelzeit liegen."
                             grossMinutes <= 0 ->
                                 errorMessage = "Bitte eine Dauer größer als 0 Minuten angeben."
@@ -311,7 +405,16 @@ fun ClockOutConfirmationSheet(
                         .height(50.dp)
                         .testTag("clockout_save_button")
                 ) {
-                    Text(stringResource(R.string.action_save))
+                    Text(
+                        when {
+                            isAutoClockOutReview && !hasUserAdjusted ->
+                                stringResource(R.string.action_confirm_auto_clock_out)
+                            isAutoClockOutReview ->
+                                stringResource(R.string.action_save_adjusted_time)
+                            else ->
+                                stringResource(R.string.action_save)
+                        }
+                    )
                 }
             }
         }
@@ -341,6 +444,32 @@ fun ClockOutConfirmationSheet(
                 timesEditedManually = true
                 showEndTimePicker = false
                 syncDurationFromTimes(startMinutes, picked)
+            }
+        )
+    }
+
+    if (showDiscardConfirm && onDiscard != null) {
+        AlertDialog(
+            onDismissRequest = { showDiscardConfirm = false },
+            title = { Text(stringResource(R.string.auto_clock_out_discard_title)) },
+            text = { Text(stringResource(R.string.auto_clock_out_discard_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDiscardConfirm = false
+                        onDiscard()
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text(stringResource(R.string.action_discard_session))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardConfirm = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             }
         )
     }
