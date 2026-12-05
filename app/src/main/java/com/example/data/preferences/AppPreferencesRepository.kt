@@ -1,0 +1,125 @@
+package com.example.data.preferences
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.example.data.local.ThemeMode
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+private val Context.zeitKontoDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "zeitkonto_prefs"
+)
+
+data class ActiveClockSession(
+    val startedAtMillis: Long,
+    val note: String = ""
+)
+
+data class AppPreferences(
+    val activeSession: ActiveClockSession? = null,
+    val defaultSdMinutes: Int = 450, // 7,5 Stunden
+    val defaultBreakMinutes: Int = 0,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val lastBackupMillis: Long? = null
+)
+
+class AppPreferencesRepository(private val context: Context) {
+
+    private object Keys {
+        val ACTIVE_START_MILLIS = longPreferencesKey("active_session_start_millis")
+        val ACTIVE_NOTE = stringPreferencesKey("active_session_note")
+        val DEFAULT_SD_MINUTES = intPreferencesKey("default_sd_minutes")
+        val DEFAULT_BREAK_MINUTES = intPreferencesKey("default_break_minutes")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val LAST_BACKUP_MILLIS = longPreferencesKey("last_backup_millis")
+    }
+
+    val preferencesFlow: Flow<AppPreferences> = context.zeitKontoDataStore.data.map { prefs ->
+        val activeStart = prefs[Keys.ACTIVE_START_MILLIS]
+        AppPreferences(
+            activeSession = activeStart?.let {
+                ActiveClockSession(
+                    startedAtMillis = it,
+                    note = prefs[Keys.ACTIVE_NOTE].orEmpty()
+                )
+            },
+            defaultSdMinutes = (prefs[Keys.DEFAULT_SD_MINUTES] ?: 450).coerceIn(15, 1440),
+            defaultBreakMinutes = (prefs[Keys.DEFAULT_BREAK_MINUTES] ?: 0).coerceIn(0, 240),
+            themeMode = ThemeMode.fromStorage(prefs[Keys.THEME_MODE]),
+            lastBackupMillis = prefs[Keys.LAST_BACKUP_MILLIS]
+        )
+    }
+
+    suspend fun getSnapshot(): AppPreferences = preferencesFlow.first()
+
+    suspend fun startActiveSession(startedAtMillis: Long, note: String = "") {
+        context.zeitKontoDataStore.edit { prefs ->
+            prefs[Keys.ACTIVE_START_MILLIS] = startedAtMillis
+            prefs[Keys.ACTIVE_NOTE] = note
+        }
+    }
+
+    suspend fun updateActiveSessionNote(note: String) {
+        context.zeitKontoDataStore.edit { prefs ->
+            prefs[Keys.ACTIVE_NOTE] = note
+        }
+    }
+
+    suspend fun clearActiveSession() {
+        context.zeitKontoDataStore.edit { prefs ->
+            prefs.remove(Keys.ACTIVE_START_MILLIS)
+            prefs.remove(Keys.ACTIVE_NOTE)
+        }
+    }
+
+    suspend fun setDefaultSdMinutes(minutes: Int) {
+        context.zeitKontoDataStore.edit { prefs ->
+            prefs[Keys.DEFAULT_SD_MINUTES] = minutes.coerceIn(15, 1440)
+        }
+    }
+
+    suspend fun setDefaultBreakMinutes(minutes: Int) {
+        context.zeitKontoDataStore.edit { prefs ->
+            prefs[Keys.DEFAULT_BREAK_MINUTES] = minutes.coerceIn(0, 240)
+        }
+    }
+
+    suspend fun setThemeMode(themeMode: ThemeMode) {
+        context.zeitKontoDataStore.edit { prefs ->
+            prefs[Keys.THEME_MODE] = themeMode.storageValue
+        }
+    }
+
+    suspend fun setLastBackupMillis(millis: Long) {
+        context.zeitKontoDataStore.edit { prefs ->
+            prefs[Keys.LAST_BACKUP_MILLIS] = millis
+        }
+    }
+
+    suspend fun applyRestoredSettings(
+        defaultSdMinutes: Int,
+        defaultBreakMinutes: Int,
+        themeMode: ThemeMode,
+        activeSession: ActiveClockSession?
+    ) {
+        context.zeitKontoDataStore.edit { prefs ->
+            prefs[Keys.DEFAULT_SD_MINUTES] = defaultSdMinutes.coerceIn(15, 1440)
+            prefs[Keys.DEFAULT_BREAK_MINUTES] = defaultBreakMinutes.coerceIn(0, 240)
+            prefs[Keys.THEME_MODE] = themeMode.storageValue
+            if (activeSession != null) {
+                prefs[Keys.ACTIVE_START_MILLIS] = activeSession.startedAtMillis
+                prefs[Keys.ACTIVE_NOTE] = activeSession.note
+            } else {
+                prefs.remove(Keys.ACTIVE_START_MILLIS)
+                prefs.remove(Keys.ACTIVE_NOTE)
+            }
+        }
+    }
+}

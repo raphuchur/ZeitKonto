@@ -1,0 +1,6 @@
+{
+  "name": "ZeitKonto",
+  "description": "Rein lokale Android-App zur Erfassung von zusätzlicher Arbeitszeit (Stempeluhr, manuelle Einträge mit Pausenabzug, SD-Buchung, monatlicher PDF-Export sowie JSON-Backup-Export/-Import).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

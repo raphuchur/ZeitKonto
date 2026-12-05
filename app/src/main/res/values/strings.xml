@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ZeitKonto</string>
+
+    <!-- Navigation -->
+    <string name="nav_clock">Stempeln</string>
+    <string name="nav_history">Verlauf</string>
+    <string name="nav_month">Monat</string>
+    <string name="nav_backup">Sicherung</string>
+
+    <!-- Cockpit / Stempeln -->
+    <string name="balance_label">Aktuelles Zusatzzeit-Guthaben</string>
+    <string name="month_balance_short">Monatssaldo</string>
+    <string name="total_entries_short">Buchungen</string>
+    <string name="status_active">Stempeluhr läuft</string>
+    <string name="status_idle">Bereit zum Einstempeln</string>
+    <string name="started_at_prefix">Gestartet um %1$s Uhr</string>
+    <string name="action_clock_in">Einstempeln</string>
+    <string name="action_clock_out">Ausstempeln</string>
+    <string name="action_discard_session">Verwerfen</string>
+    <string name="quick_manual_title">Manuell erfassen</string>
+    <string name="quick_manual_subtitle">Zeit, Pause &amp; Notiz</string>
+    <string name="quick_sd_title">SD buchen</string>
+    <string name="quick_sd_subtitle">Standard -%1$s vom Konto</string>
+    <string name="recent_entries_title">Letzte Buchungen</string>
+    <string name="see_all">Alle anzeigen</string>
+    <string name="empty_recent_title">Noch keine Buchungen</string>
+    <string name="empty_recent_hint">Stempel einfach ein oder erfasse deine erste Zusatzzeit manuell.</string>
+
+    <!-- Entry Sheets -->
+    <string name="sheet_clock_out_title">Ausstempeln abschließen</string>
+    <string name="sheet_manual_title">Arbeitszeit manuell erfassen</string>
+    <string name="sheet_edit_work_title">Zeiteintrag bearbeiten</string>
+    <string name="sheet_sd_title">SD buchen</string>
+    <string name="sheet_edit_sd_title">SD-Buchung bearbeiten</string>
+    <string name="field_date">Datum</string>
+    <string name="field_input_mode_duration">Stunden &amp; Minuten</string>
+    <string name="field_input_mode_range">Start &amp; Ende</string>
+    <string name="field_hours">Stunden</string>
+    <string name="field_minutes">Minuten</string>
+    <string name="field_start_time">Beginn</string>
+    <string name="field_end_time">Ende</string>
+    <string name="field_break_minutes">Pausenabzug (Minuten)</string>
+    <string name="field_note">Notiz (optional)</string>
+    <string name="field_note_work_placeholder">z. B. Homeoffice, Kundenbesuch, Projektarbeit…</string>
+    <string name="field_note_sd_placeholder">z. B. SD-Tag in Firmen-Zeiterfassung gebucht</string>
+    <string name="preview_net_work">Netto-Arbeitszeit</string>
+    <string name="preview_sd_deduction">Abzug vom Guthaben</string>
+    <string name="preview_new_balance">Neues Guthaben danach</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_book_sd">SD abbuchen</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_delete">Löschen</string>
+    <string name="delete_confirm_title">Buchung löschen?</string>
+    <string name="delete_confirm_message">Dieser Eintrag wird dauerhaft aus deinem lokalen Zeitkonto entfernt.</string>
+    <string name="discard_session_title">Laufende Stempeluhr verwerfen?</string>
+    <string name="discard_session_message">Die aktuell laufende Erfassung wird beendet, ohne einen Zeiteintrag zu speichern.</string>
+
+    <!-- Validation -->
+    <string name="error_duration_positive">Bitte eine Dauer größer als 0 Minuten angeben.</string>
+    <string name="error_end_before_start">Die Endzeit muss nach der Startzeit liegen.</string>
+    <string name="error_break_exceeds_gross">Der Pausenabzug darf nicht größer als die Arbeitszeit sein.</string>
+
+    <!-- History -->
+    <string name="history_title">Buchungsverlauf</string>
+    <string name="filter_all">Alle</string>
+    <string name="filter_work">Arbeitszeit</string>
+    <string name="filter_sd">SD-Buchungen</string>
+    <string name="empty_history_title">Keine passenden Einträge</string>
+    <string name="empty_history_hint">Für diesen Filter sind aktuell keine Buchungen vorhanden.</string>
+    <string name="badge_clock">Stempeluhr</string>
+    <string name="badge_manual">Manuell</string>
+    <string name="badge_sd">SD-Buchung</string>
+    <string name="break_badge_format">Pause %1$d Min.</string>
+
+    <!-- Month & PDF -->
+    <string name="month_title">Monatsübersicht &amp; PDF</string>
+    <string name="kpi_work_month">Arbeitszeit</string>
+    <string name="kpi_sd_month">SD gebucht</string>
+    <string name="kpi_net_month">Monatssaldo</string>
+    <string name="kpi_total_balance">Gesamtsaldo</string>
+    <string name="action_pdf_save">PDF speichern</string>
+    <string name="action_pdf_share">PDF teilen</string>
+    <string name="month_entries_section">Buchungen im Monat</string>
+    <string name="empty_month_title">Keine Buchungen in diesem Monat</string>
+    <string name="empty_month_hint">Wechsle den Monat oder erstelle neue Arbeitszeit- bzw. SD-Einträge.</string>
+    <string name="pdf_saved_success">Monats-PDF erfolgreich gespeichert.</string>
+    <string name="pdf_export_error">PDF-Export fehlgeschlagen: %1$s</string>
+
+    <!-- Backup & Settings -->
+    <string name="backup_title">Datensicherung &amp; Einstellungen</string>
+    <string name="backup_privacy_badge">100 % lokal – keine Cloud, kein Login</string>
+    <string name="backup_section_title">Datensicherung &amp; Gerätewechsel</string>
+    <string name="backup_section_desc">Exportiere alle Zeiteinträge, SD-Buchungen und Einstellungen als JSON-Datei, um sie zu sichern oder auf ein neues Gerät zu übertragen.</string>
+    <string name="backup_last_date">Letzte Sicherung: %1$s</string>
+    <string name="backup_never">Noch keine Sicherung erstellt</string>
+    <string name="backup_entry_count">Lokale Einträge: %1$d</string>
+    <string name="action_backup_save">Backup speichern (.json)</string>
+    <string name="action_backup_share">Backup teilen</string>
+    <string name="action_backup_import">Backup importieren (.json)</string>
+    <string name="import_dialog_title">Backup importieren</string>
+    <string name="import_dialog_summary">Gefunden: %1$d Einträge (erstellt am %2$s, App v%3$s).</string>
+    <string name="import_mode_merge">Zusammenführen (Empfohlen)</string>
+    <string name="import_mode_merge_desc">Importiert neue Einträge und behält bestehende lokale Daten.</string>
+    <string name="import_mode_replace">Vollständig ersetzen</string>
+    <string name="import_mode_replace_desc">Überschreibt alle aktuellen lokalen Daten (ideal bei Gerätewechsel).</string>
+    <string name="backup_export_success">JSON-Backup erfolgreich gespeichert.</string>
+    <string name="backup_import_success">Import abgeschlossen: %1$d Einträge übernommen.</string>
+    <string name="backup_error_prefix">Backup-Fehler: %1$s</string>
+    <string name="settings_section_title">Standardwerte &amp; Darstellung</string>
+    <string name="settings_default_sd">Standard-SD-Abzug</string>
+    <string name="settings_default_break">Standard-Pausenabzug</string>
+    <string name="settings_theme">Farbschema</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
+    <string name="about_section_title">Über ZeitKonto</string>
+    <string name="about_ai_notice">Rein privates, mit KI erstelltes Open-Source-Projekt (v%1$s). Alle Daten bleiben lokal auf deinem Gerät.</string>
+
+    <!-- Content Descriptions -->
+    <string name="cd_previous_month">Vorheriger Monat</string>
+    <string name="cd_next_month">Nächster Monat</string>
+    <string name="cd_add_entry">Neuen Eintrag erstellen</string>
+    <string name="cd_edit_entry">Eintrag bearbeiten</string>
+    <string name="cd_clock_status">Status der Stempeluhr</string>
+    <string name="cd_date_picker">Datum auswählen</string>
+    <string name="cd_close">Schließen</string>
+</resources>

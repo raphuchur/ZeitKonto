@@ -1,0 +1,146 @@
+name: Android CI & Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*.*.*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-test-release:
+    name: Build, Test & Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Resolve Semantic Version
+        id: version
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            RAW_TAG="${GITHUB_REF#refs/tags/v}"
+          else
+            RAW_TAG="1.0.0-dev.${GITHUB_RUN_NUMBER}"
+          fi
+
+          BASE_VER="${RAW_TAG%%-*}"
+          IFS='.' read -r MAJOR MINOR PATCH <<< "${BASE_VER}"
+          MAJOR=${MAJOR:-1}
+          MINOR=${MINOR:-0}
+          PATCH=${PATCH:-0}
+          VERSION_CODE=$(( MAJOR * 10000 + MINOR * 100 + PATCH ))
+          if [ "${VERSION_CODE}" -lt 1 ]; then
+            VERSION_CODE=1
+          fi
+
+          echo "version_name=${RAW_TAG}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "is_tag=$([[ "${GITHUB_REF}" == refs/tags/v* ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Ensure Debug Keystore for CI
+        shell: bash
+        run: |
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              base64 -d debug.keystore.base64 > debug.keystore
+            else
+              keytool -genkeypair -v \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=ZeitKonto CI,O=Private,C=DE"
+            fi
+          fi
+
+      - name: Run Unit Tests
+        run: gradle :app:testDebugUnitTest --stacktrace
+
+      - name: Build Debug APK
+        run: >
+          gradle :app:assembleDebug
+          -PversionName=${{ steps.version.outputs.version_name }}
+          -PversionCode=${{ steps.version.outputs.version_code }}
+
+      - name: Build Signed Release APK (when signing secrets are configured)
+        id: release_apk
+        if: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+          gradle :app:assembleRelease \
+            -PversionName=${{ steps.version.outputs.version_name }} \
+            -PversionCode=${{ steps.version.outputs.version_code }}
+          echo "has_release=true" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare Versioned APK Artifact
+        id: artifact
+        shell: bash
+        run: |
+          mkdir -p dist
+          VERSION="${{ steps.version.outputs.version_name }}"
+          if [ "${{ steps.release_apk.outputs.has_release }}" == "true" ] && [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            cp app/build/outputs/apk/release/app-release.apk "dist/ZeitKonto-v${VERSION}-release.apk"
+            echo "apk_path=dist/ZeitKonto-v${VERSION}-release.apk" >> "$GITHUB_OUTPUT"
+          else
+            cp app/build/outputs/apk/debug/app-debug.apk "dist/ZeitKonto-v${VERSION}-debug.apk"
+            echo "apk_path=dist/ZeitKonto-v${VERSION}-debug.apk" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload APK Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZeitKonto-${{ steps.version.outputs.version_name }}
+          path: ${{ steps.artifact.outputs.apk_path }}
+
+      - name: Extract Changelog Notes for Tag
+        if: steps.version.outputs.is_tag == 'true'
+        shell: bash
+        run: |
+          VERSION="${{ steps.version.outputs.version_name }}"
+          awk -v ver="## [${VERSION}]" '
+            index($0, ver) == 1 { found=1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > release_notes.md
+
+          if [ ! -s release_notes.md ]; then
+            echo "Release v${VERSION} von ZeitKonto (rein privates, mit KI erstelltes Projekt)." > release_notes.md
+          fi
+
+      - name: Publish GitHub Release
+        if: steps.version.outputs.is_tag == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ZeitKonto v${{ steps.version.outputs.version_name }}
+          body_path: release_notes.md
+          files: ${{ steps.artifact.outputs.apk_path }}
+          draft: false
+          prerelease: false
