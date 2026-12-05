@@ -117,13 +117,22 @@ class AppUpdateManager(
 
         val LOCAL_FALLBACK_CHANGELOG: List<ReleaseChangelogEntry> = listOf(
             ReleaseChangelogEntry(
+                versionName = "1.3.1",
+                tagName = "v1.3.1",
+                title = "ZeitKonto v1.3.1",
+                publishedDateFormatted = "05.12.2026",
+                releaseNotes = """
+                    ### Hinzugefügt
+                    - **Ein- & Ausstempelzeit bearbeitbar:** Einstempel- und Ausstempelzeit lassen sich direkt beim Ausstempeln per Uhrzeit-Auswahl korrigieren (z. B. wenn das Ausstempeln vergessen wurde); die Arbeitsdauer aktualisiert sich automatisch.
+                """.trimIndent()
+            ),
+            ReleaseChangelogEntry(
                 versionName = "1.3.0",
                 tagName = "v1.3.0",
                 title = "ZeitKonto v1.3.0",
                 publishedDateFormatted = "05.12.2026",
                 releaseNotes = """
                     ### Hinzugefügt
-                    - **Ein- & Ausstempelzeit bearbeitbar:** Einstempel- und Ausstempelzeit lassen sich direkt beim Ausstempeln per Uhrzeit-Auswahl korrigieren; die Arbeitsdauer aktualisiert sich automatisch.
                     - **GFS-Backup-Retention (Grandfather-Father-Son):** Behält automatisch die 5 neuesten Änderungen, 7 tägliche, 4 wöchentliche und 12 monatliche Sicherungen nach dem Union-Prinzip.
                     - **Formatiertes Multi-Version-Changelog:** Zeigt beim Update alle übersprungenen Versionen sauber formatiert an – plus vollständigen Changelog-Verlauf in den Einstellungen (auch offline).
 
