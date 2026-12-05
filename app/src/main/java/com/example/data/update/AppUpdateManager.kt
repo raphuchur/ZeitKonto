@@ -117,6 +117,16 @@ class AppUpdateManager(
 
         val LOCAL_FALLBACK_CHANGELOG: List<ReleaseChangelogEntry> = listOf(
             ReleaseChangelogEntry(
+                versionName = "1.4.1",
+                tagName = "v1.4.1",
+                title = "ZeitKonto v1.4.1",
+                publishedDateFormatted = "05.12.2026",
+                releaseNotes = """
+                    ### Hinzugefügt
+                    - **PDF ansehen:** Direkte mehrseitige In-App-PDF-Vorschau mit Zoom-Steuerung sowie Schnellaktionen zum Öffnen in einer externen PDF-App, Speichern oder Teilen.
+                """.trimIndent()
+            ),
+            ReleaseChangelogEntry(
                 versionName = "1.4.0",
                 tagName = "v1.4.0",
                 title = "ZeitKonto v1.4.0",

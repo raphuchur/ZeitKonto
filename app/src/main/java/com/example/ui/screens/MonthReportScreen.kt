@@ -20,12 +20,15 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +67,7 @@ fun MonthReportScreen(
     onPreviousPeriod: () -> Unit,
     onNextPeriod: () -> Unit,
     onResetToCurrentPeriod: () -> Unit,
+    onPreviewPdfClick: () -> Unit,
     onSavePdfClick: () -> Unit,
     onSharePdfClick: () -> Unit,
     onEditEntry: (TimeEntryEntity) -> Unit,
@@ -355,11 +359,28 @@ fun MonthReportScreen(
                         }
                     }
 
+                    Button(
+                        onClick = onPreviewPdfClick,
+                        enabled = !uiState.isExportBusy,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("export_pdf_preview_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Visibility,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.action_pdf_preview))
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Button(
+                        FilledTonalButton(
                             onClick = onSavePdfClick,
                             enabled = !uiState.isExportBusy,
                             modifier = Modifier
@@ -368,7 +389,7 @@ fun MonthReportScreen(
                                 .testTag("export_pdf_save_button")
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.PictureAsPdf,
+                                imageVector = Icons.Outlined.Download,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp)
                             )

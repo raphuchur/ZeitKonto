@@ -215,14 +215,19 @@ object BackupManager {
         } ?: throw IllegalStateException("Backup-Datei konnte nicht gelesen werden.")
     }
 
-    fun createShareableExportUri(context: Context, fileName: String, bytes: ByteArray): Uri {
+    fun createShareableExportFile(context: Context, fileName: String, bytes: ByteArray): Pair<File, Uri> {
         val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
         val file = File(exportDir, fileName)
         file.writeBytes(bytes)
-        return FileProvider.getUriForFile(
+        val uri = FileProvider.getUriForFile(
             context,
             "${context.packageName}.fileprovider",
             file
         )
+        return file to uri
+    }
+
+    fun createShareableExportUri(context: Context, fileName: String, bytes: ByteArray): Uri {
+        return createShareableExportFile(context, fileName, bytes).second
     }
 }

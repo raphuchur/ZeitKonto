@@ -44,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,10 +63,12 @@ import com.example.data.local.TimeEntryEntity
 import com.example.data.update.AppUpdateManager
 import com.example.ui.components.ChangelogHistorySheet
 import com.example.ui.components.ClockOutConfirmationSheet
+import com.example.ui.components.PdfPreviewDialog
 import com.example.ui.components.ProfileOnboardingDialog
 import com.example.ui.components.SdBookingSheet
 import com.example.ui.components.UpdateDetailsSheet
 import com.example.ui.components.WorkEntrySheet
+import kotlinx.coroutines.launch
 import com.example.ui.screens.BackupSettingsScreen
 import com.example.ui.screens.ClockScreen
 import com.example.ui.screens.HistoryScreen
@@ -124,6 +127,7 @@ fun ZeitKontoApp(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     var selectedTab by remember { mutableStateOf(ZeitKontoTab.CLOCK) }
     var pendingClockOutMillis by remember { mutableStateOf<Long?>(null) }
@@ -362,6 +366,7 @@ fun ZeitKontoApp(
                                 onPreviousPeriod = viewModel::selectPreviousPeriod,
                                 onNextPeriod = viewModel::selectNextPeriod,
                                 onResetToCurrentPeriod = viewModel::selectCurrentPeriod,
+                                onPreviewPdfClick = { viewModel.previewReportPdf(context) },
                                 onSavePdfClick = {
                                     pdfCreateLauncher.launch(viewModel.buildSuggestedPdfFileName())
                                 },
@@ -556,13 +561,48 @@ fun ZeitKontoApp(
                 )
             }
 
+            val previewRequest = uiState.pendingPdfPreview
+            if (previewRequest != null) {
+                PdfPreviewDialog(
+                    request = previewRequest,
+                    onDismiss = viewModel::dismissPdfPreview,
+                    onOpenExternal = {
+                        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(previewRequest.uri, "application/pdf")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        runCatching {
+                            context.startActivity(viewIntent)
+                        }.onFailure {
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar(
+                                    "Keine externe PDF-App gefunden – nutze „Teilen“ oder „Speichern“."
+                                )
+                            }
+                        }
+                    },
+                    onSaveClick = {
+                        pdfCreateLauncher.launch(previewRequest.fileName)
+                    },
+                    onShareClick = {
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "application/pdf"
+                            putExtra(Intent.EXTRA_STREAM, previewRequest.uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(Intent.createChooser(shareIntent, previewRequest.title))
+                    }
+                )
+            }
+
             val noOtherModalOpen = pendingClockOutMillis == null &&
                 !showManualWorkSheet &&
                 !showSdBookingSheet &&
                 editingEntry == null &&
                 !updateState.showUpdateSheet &&
                 !updateState.changelogHistory.isSheetOpen &&
-                uiState.pendingImport == null
+                uiState.pendingImport == null &&
+                uiState.pendingPdfPreview == null
 
             if (!uiState.isLoading && uiState.shouldShowProfilePrompt && noOtherModalOpen) {
                 ProfileOnboardingDialog(

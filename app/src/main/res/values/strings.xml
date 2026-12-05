@@ -97,8 +97,13 @@
     <string name="pdf_card_desc_all">Enthält sämtliche erfassten Arbeitszeiten, SD-Buchungen und den Gesamtsaldo.</string>
     <string name="pdf_profile_preview">PDF-Kopfzeile: %1$s</string>
     <string name="pdf_profile_empty_hint">Optional: Name, Unternehmen &amp; Abteilung unter Einstellungen für die PDF-Kopfzeile hinterlegen.</string>
+    <string name="action_pdf_preview">PDF ansehen</string>
     <string name="action_pdf_save">PDF speichern</string>
     <string name="action_pdf_share">PDF teilen</string>
+    <string name="pdf_preview_loading">PDF-Vorschau wird erstellt…</string>
+    <string name="pdf_preview_subtitle_pages">%1$d Seiten · %2$s</string>
+    <string name="pdf_preview_page_label">Seite %1$d / %2$d</string>
+    <string name="pdf_preview_open_external">In PDF-App öffnen</string>
     <string name="month_entries_section">Buchungen im Monat</string>
     <string name="year_entries_section">Buchungen im Jahr %1$d</string>
     <string name="all_entries_section">Alle Buchungen</string>
@@ -233,4 +238,7 @@
     <string name="cd_date_picker">Datum auswählen</string>
     <string name="cd_close">Schließen</string>
     <string name="cd_update_available">App-Update verfügbar</string>
+    <string name="cd_pdf_open_external">In externer PDF-App öffnen</string>
+    <string name="cd_pdf_zoom_in">Vergrößern</string>
+    <string name="cd_pdf_zoom_out">Verkleinern</string>
 </resources>

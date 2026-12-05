@@ -6,6 +6,11 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) 
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-05
+
+### Hinzugefügt
+- **PDF direkt in der App ansehen:** Im Reiter *Berichte* steht nun zusätzlich zu *PDF speichern* und *PDF teilen* die Option **PDF ansehen** bereit – inklusive mehrseitiger In-App-Vorschau, Zoom-Steuerung sowie Schnellzugriff zum Öffnen in einer externen PDF-App, Speichern oder Teilen.
+
 ## [1.4.0] - 2026-12-05
 
 ### Hinzugefügt

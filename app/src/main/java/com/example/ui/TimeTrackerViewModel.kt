@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.nio.charset.StandardCharsets
 import java.util.Locale
 
@@ -70,6 +71,13 @@ data class ShareRequest(
     val chooserTitle: String
 )
 
+data class PdfPreviewRequest(
+    val file: File,
+    val uri: Uri,
+    val fileName: String,
+    val title: String
+)
+
 data class TimeTrackerUiState(
     val isLoading: Boolean = true,
     val allEntries: List<TimeEntryEntity> = emptyList(),
@@ -100,6 +108,7 @@ data class TimeTrackerUiState(
     val pendingImport: PendingImportPreview? = null,
     val snackbarMessage: String? = null,
     val pendingShare: ShareRequest? = null,
+    val pendingPdfPreview: PdfPreviewRequest? = null,
     val isExportBusy: Boolean = false
 )
 
@@ -114,6 +123,7 @@ class TimeTrackerViewModel(
     private val pendingImportFlow = MutableStateFlow<PendingImportPreview?>(null)
     private val snackbarMessageFlow = MutableStateFlow<String?>(null)
     private val pendingShareFlow = MutableStateFlow<ShareRequest?>(null)
+    private val pendingPdfPreviewFlow = MutableStateFlow<PdfPreviewRequest?>(null)
     private val isExportBusyFlow = MutableStateFlow(false)
 
     private val reportPeriodFlow = combine(
@@ -137,9 +147,10 @@ class TimeTrackerViewModel(
         pendingImportFlow,
         snackbarMessageFlow,
         pendingShareFlow,
+        pendingPdfPreviewFlow,
         isExportBusyFlow
-    ) { pendingImport, snackbar, share, busy ->
-        TransientUiInputs(pendingImport, snackbar, share, busy)
+    ) { pendingImport, snackbar, share, pdfPreview, busy ->
+        TransientUiInputs(pendingImport, snackbar, share, pdfPreview, busy)
     }
 
     val uiState: StateFlow<TimeTrackerUiState> = combine(
@@ -280,6 +291,7 @@ class TimeTrackerViewModel(
             pendingImport = transient.pendingImport,
             snackbarMessage = transient.snackbarMessage,
             pendingShare = transient.pendingShare,
+            pendingPdfPreview = transient.pendingPdfPreview,
             isExportBusy = transient.isExportBusy
         )
     }.stateIn(
@@ -551,6 +563,41 @@ class TimeTrackerViewModel(
         }
     }
 
+    fun previewReportPdf(context: Context) {
+        viewModelScope.launch {
+            isExportBusyFlow.value = true
+            try {
+                val state = uiState.value
+                val pdfBytes = withContext(Dispatchers.Default) {
+                    MonthlyPdfExporter.generateReportPdfBytes(buildReportPdfData(state))
+                }
+                val fileName = buildSuggestedPdfFileName()
+                val (file, uri) = withContext(Dispatchers.IO) {
+                    BackupManager.createShareableExportFile(context, fileName, pdfBytes)
+                }
+                val previewTitle = when (state.reportSummary.scope) {
+                    PdfReportScope.MONTH -> "Monatsübersicht · ${state.reportSummary.periodLabel}"
+                    PdfReportScope.YEAR -> "Jahresübersicht · ${state.reportSummary.periodLabel}"
+                    PdfReportScope.ALL -> "Gesamtübersicht"
+                }
+                pendingPdfPreviewFlow.value = PdfPreviewRequest(
+                    file = file,
+                    uri = uri,
+                    fileName = fileName,
+                    title = previewTitle
+                )
+            } catch (e: Exception) {
+                snackbarMessageFlow.value = "PDF-Vorschau fehlgeschlagen: ${e.localizedMessage ?: "Unbekannter Fehler"}"
+            } finally {
+                isExportBusyFlow.value = false
+            }
+        }
+    }
+
+    fun dismissPdfPreview() {
+        pendingPdfPreviewFlow.value = null
+    }
+
     fun exportBackupToUri(context: Context, uri: Uri) {
         viewModelScope.launch {
             isExportBusyFlow.value = true
@@ -714,6 +761,7 @@ class TimeTrackerViewModel(
         val pendingImport: PendingImportPreview?,
         val snackbarMessage: String?,
         val pendingShare: ShareRequest?,
+        val pendingPdfPreview: PdfPreviewRequest?,
         val isExportBusy: Boolean
     )
 
