@@ -65,7 +65,7 @@ git push origin v1.1.0
 Der GitHub-Actions-Workflow (`.github/workflows/android-release.yml`) baut die App automatisch, führt die Unit-Tests aus, liest die Release-Notes aus `CHANGELOG.md` aus und erstellt eine fertige **GitHub-Release-Seite** mit angehängter APK-Datei.
 
 > **Optional für signierte Release-APKs in GitHub Actions:**
-> Hinterlege unter *Settings → Secrets and variables → Actions* die Secrets `KEYSTORE_BASE64`, `STORE_PASSWORD` und `KEY_PASSWORD`. Ohne diese Secrets erzeugt der Workflow automatisch eine installierbare Debug-APK für die Release-Seite.
+> Hinterlege unter *Settings → Secrets and variables → Actions* die Secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` (optional, wird tolerant abgeglichen bzw. automatisch aus dem Keystore erkannt) und `KEY_PASSWORD`. Ohne diese Secrets erzeugt der Workflow automatisch eine installierbare Debug-APK für die Release-Seite.
 
 ---
 

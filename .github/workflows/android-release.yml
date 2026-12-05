@@ -88,16 +88,92 @@ jobs:
 
       - name: Build Signed Release APK (when signing secrets are configured)
         id: release_apk
-        if: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
+        shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+          set -euo pipefail
+          trap 'rm -f my-upload-key.jks' EXIT
+
+          if [ -z "${KEYSTORE_BASE64:-}" ] || [ -z "${KEYSTORE_PASSWORD:-}" ]; then
+            echo "Signing secrets not configured; skipping signed Release APK build."
+            echo "has_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          export STORE_PASSWORD="${KEYSTORE_PASSWORD}"
+          export KEY_PASSWORD="${KEY_PASSWORD:-$STORE_PASSWORD}"
+
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > my-upload-key.jks
+
+          mapfile -t PRIVATE_ALIASES < <(
+            keytool -list -v -J-Duser.language=en \
+              -keystore my-upload-key.jks \
+              -storepass "$STORE_PASSWORD" 2>/dev/null \
+            | awk '
+                /^Alias name: / { alias = substr($0, 13) }
+                /^Entry type: PrivateKeyEntry/ { if (alias != "") print alias; alias = "" }
+              '
+          )
+
+          if [ "${#PRIVATE_ALIASES[@]}" -eq 0 ]; then
+            echo "::error::No PrivateKeyEntry found in keystore. Check KEYSTORE_BASE64 and KEYSTORE_PASSWORD."
+            exit 1
+          fi
+
+          WANTED_ALIAS="$(printf '%s' "${KEY_ALIAS:-}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          WANTED_LOWER="${WANTED_ALIAS,,}"
+          WANTED_NORM="$(printf '%s' "$WANTED_LOWER" | tr -d '[:space:]_-')"
+          RESOLVED_ALIAS=""
+
+          if [ -n "$WANTED_ALIAS" ]; then
+            for a in "${PRIVATE_ALIASES[@]}"; do
+              if [ "$a" = "$WANTED_ALIAS" ]; then
+                RESOLVED_ALIAS="$a"
+                break
+              fi
+            done
+          fi
+
+          if [ -z "$RESOLVED_ALIAS" ] && [ -n "$WANTED_LOWER" ]; then
+            for a in "${PRIVATE_ALIASES[@]}"; do
+              if [ "${a,,}" = "$WANTED_LOWER" ]; then
+                RESOLVED_ALIAS="$a"
+                break
+              fi
+            done
+          fi
+
+          if [ -z "$RESOLVED_ALIAS" ] && [ -n "$WANTED_NORM" ]; then
+            for a in "${PRIVATE_ALIASES[@]}"; do
+              a_norm="$(printf '%s' "${a,,}" | tr -d '[:space:]_-')"
+              if [ "$a_norm" = "$WANTED_NORM" ] || [[ "${a,,}" == *"$WANTED_LOWER"* ]] || [[ "$WANTED_LOWER" == *"${a,,}"* ]]; then
+                RESOLVED_ALIAS="$a"
+                break
+              fi
+            done
+          fi
+
+          if [ -z "$RESOLVED_ALIAS" ]; then
+            RESOLVED_ALIAS="${PRIVATE_ALIASES[0]}"
+            echo "KEY_ALIAS did not strictly match; falling back to first PrivateKeyEntry in keystore."
+          fi
+
+          if [ "${RESOLVED_ALIAS,,}" != "upload" ]; then
+            keytool -changealias \
+              -keystore my-upload-key.jks \
+              -storepass "$STORE_PASSWORD" \
+              -alias "$RESOLVED_ALIAS" \
+              -keypass "$KEY_PASSWORD" \
+              -destalias upload
+          fi
+
           gradle :app:assembleRelease \
-            -PversionName=${{ steps.version.outputs.version_name }} \
-            -PversionCode=${{ steps.version.outputs.version_code }}
+            -PversionName="${{ steps.version.outputs.version_name }}" \
+            -PversionCode="${{ steps.version.outputs.version_code }}"
           echo "has_release=true" >> "$GITHUB_OUTPUT"
 
       - name: Prepare Versioned APK Artifact
