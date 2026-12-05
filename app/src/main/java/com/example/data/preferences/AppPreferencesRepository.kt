@@ -3,6 +3,7 @@ package com.example.data.preferences
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -27,7 +28,10 @@ data class AppPreferences(
     val defaultSdMinutes: Int = 450, // 7,5 Stunden
     val defaultBreakMinutes: Int = 0,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val lastBackupMillis: Long? = null
+    val lastBackupMillis: Long? = null,
+    val autoUpdateCheckEnabled: Boolean = true,
+    val lastUpdateCheckMillis: Long? = null,
+    val dismissedUpdateVersion: String? = null
 )
 
 class AppPreferencesRepository(private val context: Context) {
@@ -39,6 +43,9 @@ class AppPreferencesRepository(private val context: Context) {
         val DEFAULT_BREAK_MINUTES = intPreferencesKey("default_break_minutes")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val LAST_BACKUP_MILLIS = longPreferencesKey("last_backup_millis")
+        val AUTO_UPDATE_CHECK_ENABLED = booleanPreferencesKey("auto_update_check_enabled")
+        val LAST_UPDATE_CHECK_MILLIS = longPreferencesKey("last_update_check_millis")
+        val DISMISSED_UPDATE_VERSION = stringPreferencesKey("dismissed_update_version")
     }
 
     val preferencesFlow: Flow<AppPreferences> = context.zeitKontoDataStore.data.map { prefs ->
@@ -53,7 +60,10 @@ class AppPreferencesRepository(private val context: Context) {
             defaultSdMinutes = (prefs[Keys.DEFAULT_SD_MINUTES] ?: 450).coerceIn(15, 1440),
             defaultBreakMinutes = (prefs[Keys.DEFAULT_BREAK_MINUTES] ?: 0).coerceIn(0, 240),
             themeMode = ThemeMode.fromStorage(prefs[Keys.THEME_MODE]),
-            lastBackupMillis = prefs[Keys.LAST_BACKUP_MILLIS]
+            lastBackupMillis = prefs[Keys.LAST_BACKUP_MILLIS],
+            autoUpdateCheckEnabled = prefs[Keys.AUTO_UPDATE_CHECK_ENABLED] ?: true,
+            lastUpdateCheckMillis = prefs[Keys.LAST_UPDATE_CHECK_MILLIS],
+            dismissedUpdateVersion = prefs[Keys.DISMISSED_UPDATE_VERSION]
         )
     }
 
@@ -100,6 +110,28 @@ class AppPreferencesRepository(private val context: Context) {
     suspend fun setLastBackupMillis(millis: Long) {
         context.zeitKontoDataStore.edit { prefs ->
             prefs[Keys.LAST_BACKUP_MILLIS] = millis
+        }
+    }
+
+    suspend fun setAutoUpdateCheckEnabled(enabled: Boolean) {
+        context.zeitKontoDataStore.edit { prefs ->
+            prefs[Keys.AUTO_UPDATE_CHECK_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setLastUpdateCheckMillis(millis: Long) {
+        context.zeitKontoDataStore.edit { prefs ->
+            prefs[Keys.LAST_UPDATE_CHECK_MILLIS] = millis
+        }
+    }
+
+    suspend fun setDismissedUpdateVersion(version: String?) {
+        context.zeitKontoDataStore.edit { prefs ->
+            if (version.isNullOrBlank()) {
+                prefs.remove(Keys.DISMISSED_UPDATE_VERSION)
+            } else {
+                prefs[Keys.DISMISSED_UPDATE_VERSION] = version
+            }
         }
     }
 

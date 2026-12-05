@@ -15,7 +15,7 @@ Die jeweils neueste **signierte Release-APK** steht direkt auf der **[GitHub-Rel
 ### Kurzanleitung
 1. Öffne die **[GitHub-Release-Seite](https://github.com/raphuchur/ZeitKonto/releases/latest)** und lade unter **Assets** die signierte Datei `ZeitKonto-vX.Y.Z.apk` herunter.
 2. Tippe auf deinem Android-Gerät auf die heruntergeladene APK-Datei und erlaube bei der Erstinstallation die Installation aus dieser Quelle.
-3. **Verlustfreies Update:** Lade für neue Versionen einfach die aktuelle `ZeitKonto-vX.Y.Z.apk` herunter und installiere sie direkt über die vorhandene App. Da ausschließlich einheitlich signierte Release-APKs mit steigendem `versionCode` veröffentlicht werden (keine Debug-APKs), bleiben alle lokal gespeicherten Arbeitszeiten und SD-Buchungen erhalten. *(Tipp: Vor größeren Updates kannst du zusätzlich unter **Backup** ein JSON-Backup exportieren.)*
+3. **Verlustfreies Update (manuell oder direkt in der App):** Ab Version `1.1.0` prüft **ZeitKonto** täglich beim App-Start sowie auf Wunsch manuell unter *Sicherung → App-Updates* automatisch auf neue GitHub-Releases, lädt die signierte APK direkt in der App herunter und bietet sie zur Installation an. Alternativ kannst du die aktuelle `ZeitKonto-vX.Y.Z.apk` jederzeit von der Release-Seite laden und über die bestehende App installieren – alle lokalen Arbeitszeiten und SD-Buchungen bleiben dabei erhalten. *(Tipp: Vor größeren Updates kannst du direkt im Update-Dialog ein JSON-Backup exportieren.)*
 
 ---
 
@@ -26,7 +26,8 @@ Die jeweils neueste **signierte Release-APK** steht direkt auf der **[GitHub-Rel
 - **Manuelle Zeiteinträge:** Erfassung über **Stunden & Minuten** oder **Start- & Endzeit**, inklusive **anpassbarem Pausenabzug** und **Notiz**.
 - **SD buchen:** Eigene Buchungsaktion zum Abziehen von Überstunden beim Übertrag in die Firmen-Zeiterfassung – standardmäßig **7,5 Stunden**, jederzeit frei anpassbar.
 - **Monatliche Übersicht & A4-PDF-Export:** Monatsweise Auswertung mit Einzelliste aller Arbeitszeiten, allen SD-Buchungen, Monatssaldo sowie Gesamtsaldo. Direkt als A4-PDF speicherbar oder teilbar (ohne Speicherberechtigungen).
-- **100 % Lokal & JSON-Backup (Export / Import):** Keine Cloud, kein Login, keine Server. Vollständiger JSON-Export und -Import (wahlweise *Zusammenführen* oder *Vollständig ersetzen*) für eigene Backups und den Gerätewechsel.
+- **100 % Lokal & JSON-Backup (Export / Import):** Keine Cloud, kein Login, keine Server für deine Zeitdaten. Vollständiger JSON-Export und -Import (wahlweise *Zusammenführen* oder *Vollständig ersetzen*) für eigene Backups und den Gerätewechsel.
+- **In-App Auto-Update:** Tägliche (abschaltbare) und manuelle Prüfung auf neue signierte GitHub-Releases von `raphuchur/ZeitKonto` mit Startseiten-Banner, Changelog-Vorschau, Download-Fortschritt und direktem Start des Android-Installers.
 - **Modernes Design:** Material Design 3 in Schieferblau mit Hell-, Dunkel- und Systemmodus.
 
 ---

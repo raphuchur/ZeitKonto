@@ -117,6 +117,38 @@
     <string name="about_section_title">Über ZeitKonto</string>
     <string name="about_ai_notice">Rein privates, mit KI erstelltes Open-Source-Projekt (v%1$s). Alle Daten bleiben lokal auf deinem Gerät.</string>
 
+    <!-- App Updates -->
+    <string name="update_banner_title">Update verfügbar: v%1$s</string>
+    <string name="update_banner_subtitle">Signierte Release-APK (%1$s) bereit</string>
+    <string name="update_banner_action">Ansehen</string>
+    <string name="update_banner_dismiss">Später</string>
+    <string name="update_sheet_title">Neue Version verfügbar</string>
+    <string name="update_version_transition">v%1$s → v%2$s</string>
+    <string name="update_changelog_heading">Änderungen in dieser Version</string>
+    <string name="update_backup_tip_title">Backup-Tipp vor dem Update</string>
+    <string name="update_backup_tip_body">Signierte Updates behalten deine Daten. Für zusätzliche Sicherheit kannst du vorab ein JSON-Backup sichern.</string>
+    <string name="update_backup_tip_action">Backup erstellen</string>
+    <string name="update_action_download">Herunterladen &amp; installieren</string>
+    <string name="update_action_install_now">Jetzt installieren</string>
+    <string name="update_action_open_browser">Auf GitHub öffnen</string>
+    <string name="update_action_retry">Erneut versuchen</string>
+    <string name="update_action_open_settings">Einstellungen öffnen</string>
+    <string name="update_downloading_title">Release-APK wird geladen…</string>
+    <string name="update_ready_title">APK heruntergeladen und bereit</string>
+    <string name="update_permission_needed_title">Installationsfreigabe erforderlich</string>
+    <string name="update_permission_needed_body">Bitte erlaube Android einmalig, Apps aus ZeitKonto zu installieren. Kehre danach hierher zurück und tippe auf „Jetzt installieren“.</string>
+    <string name="update_settings_title">App-Updates</string>
+    <string name="update_settings_repo">GitHub: raphuchur/ZeitKonto</string>
+    <string name="update_settings_installed">Installierte Version: v%1$s</string>
+    <string name="update_settings_last_check">Zuletzt geprüft: %1$s</string>
+    <string name="update_settings_never_checked">Noch nicht geprüft</string>
+    <string name="update_settings_auto_toggle">Täglich beim App-Start prüfen</string>
+    <string name="update_settings_auto_toggle_desc">Prüft maximal einmal alle 24 Stunden auf neue Releases</string>
+    <string name="update_settings_check_now">Jetzt nach Updates suchen</string>
+    <string name="update_settings_checking">Suche nach Updates…</string>
+    <string name="update_settings_up_to_date">ZeitKonto ist auf dem neuesten Stand</string>
+    <string name="update_settings_available_badge">Update v%1$s verfügbar</string>
+
     <!-- Content Descriptions -->
     <string name="cd_previous_month">Vorheriger Monat</string>
     <string name="cd_next_month">Nächster Monat</string>
@@ -125,4 +157,5 @@
     <string name="cd_clock_status">Status der Stempeluhr</string>
     <string name="cd_date_picker">Datum auswählen</string>
     <string name="cd_close">Schließen</string>
+    <string name="cd_update_available">App-Update verfügbar</string>
 </resources>

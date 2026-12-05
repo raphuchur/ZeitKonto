@@ -48,13 +48,16 @@ import com.example.R
 import com.example.data.local.ThemeMode
 import com.example.ui.PendingImportPreview
 import com.example.ui.TimeTrackerUiState
+import com.example.ui.components.AppUpdatesSettingsCard
 import com.example.ui.theme.LocalZeitKontoColors
+import com.example.ui.update.AppUpdateUiState
 import com.example.util.DateTimeUtils
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BackupSettingsScreen(
     uiState: TimeTrackerUiState,
+    updateState: AppUpdateUiState,
     onSaveBackupClick: () -> Unit,
     onShareBackupClick: () -> Unit,
     onImportBackupClick: () -> Unit,
@@ -64,6 +67,9 @@ fun BackupSettingsScreen(
     onDefaultSdMinutesChange: (Int) -> Unit,
     onDefaultBreakMinutesChange: (Int) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onToggleAutoUpdateCheck: (Boolean) -> Unit,
+    onCheckUpdatesNow: () -> Unit,
+    onOpenAvailableUpdate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val extended = LocalZeitKontoColors.current
@@ -301,6 +307,15 @@ fun BackupSettingsScreen(
                     }
                 }
             }
+        }
+
+        item(key = "app_updates_card") {
+            AppUpdatesSettingsCard(
+                updateState = updateState,
+                onToggleAutoCheck = onToggleAutoUpdateCheck,
+                onCheckNow = onCheckUpdatesNow,
+                onOpenAvailableUpdate = onOpenAvailableUpdate
+            )
         }
 
         item(key = "about_card") {

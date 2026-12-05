@@ -6,6 +6,13 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-05
+
+### Hinzugefügt
+- **In-App Auto-Update über GitHub Releases:** Automatische Prüfung auf neue Releases von `raphuchur/ZeitKonto` maximal einmal täglich beim App-Start sowie jederzeit manuell unter *Sicherung & Einstellungen*.
+- **Startseiten-Banner & Update-Dialog:** Dezentes, ausblendbares Update-Banner auf der Startseite und detaillierter Update-Dialog mit Versionsvergleich, Changelog-Notizen, APK-Dateigröße und direktem JSON-Backup-Tipp vor dem Update.
+- **Direkter APK-Download & System-Installation:** Streaming-Download der signierten Release-APK mit Fortschrittsanzeige und Abbruch-Option direkt im privaten App-Cache sowie Übergabe an den nativen Android-Installer (inkl. geführtem Hinweis zur einmaligen Installationsfreigabe).
+
 ## [1.0.1] - 2026-12-05
 
 ### Hinzugefügt

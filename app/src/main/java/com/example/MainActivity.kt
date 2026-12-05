@@ -10,6 +10,7 @@ import com.example.data.preferences.AppPreferencesRepository
 import com.example.data.repository.TimeTrackerRepository
 import com.example.ui.TimeTrackerViewModel
 import com.example.ui.ZeitKontoApp
+import com.example.ui.update.AppUpdateViewModel
 
 class MainActivity : ComponentActivity() {
 
@@ -29,7 +30,13 @@ class MainActivity : ComponentActivity() {
             val viewModel: TimeTrackerViewModel = viewModel(
                 factory = TimeTrackerViewModel.Factory(repository)
             )
-            ZeitKontoApp(viewModel = viewModel)
+            val updateViewModel: AppUpdateViewModel = viewModel(
+                factory = AppUpdateViewModel.Factory(repository)
+            )
+            ZeitKontoApp(
+                viewModel = viewModel,
+                updateViewModel = updateViewModel
+            )
         }
     }
 }

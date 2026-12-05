@@ -2,10 +2,16 @@ package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -62,9 +68,11 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.local.TimeEntryEntity
 import com.example.data.preferences.ActiveClockSession
+import com.example.data.update.ReleaseUpdateInfo
 import com.example.ui.TimeTrackerUiState
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.EntryRowCard
+import com.example.ui.components.UpdateAvailableBanner
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalZeitKontoColors
 import com.example.util.DateTimeUtils
@@ -73,6 +81,9 @@ import kotlinx.coroutines.delay
 @Composable
 fun ClockScreen(
     uiState: TimeTrackerUiState,
+    bannerRelease: ReleaseUpdateInfo?,
+    onOpenUpdateDetails: () -> Unit,
+    onDismissUpdateBanner: () -> Unit,
     onClockIn: () -> Unit,
     onRequestClockOut: (endedAtMillis: Long) -> Unit,
     onUpdateActiveNote: (String) -> Unit,
@@ -90,6 +101,24 @@ fun ClockScreen(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        if (bannerRelease != null) {
+            item(key = "update_banner") {
+                AnimatedVisibility(
+                    visible = true,
+                    enter = fadeIn() + expandVertically(
+                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                    ),
+                    exit = fadeOut() + shrinkVertically()
+                ) {
+                    UpdateAvailableBanner(
+                        release = bannerRelease,
+                        onOpenDetails = onOpenUpdateDetails,
+                        onDismiss = onDismissUpdateBanner
+                    )
+                }
+            }
+        }
+
         item(key = "hero_balance") {
             BalanceHeroCard(
                 totalBalanceMinutes = uiState.totalBalanceMinutes,

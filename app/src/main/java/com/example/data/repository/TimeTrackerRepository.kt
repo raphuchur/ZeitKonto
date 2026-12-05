@@ -204,4 +204,13 @@ class TimeTrackerRepository(
 
     suspend fun recordBackupTimestamp(millis: Long = System.currentTimeMillis()) =
         preferences.setLastBackupMillis(millis)
+
+    suspend fun setAutoUpdateCheckEnabled(enabled: Boolean) =
+        preferences.setAutoUpdateCheckEnabled(enabled)
+
+    suspend fun recordUpdateCheckTimestamp(millis: Long = System.currentTimeMillis()) =
+        preferences.setLastUpdateCheckMillis(millis)
+
+    suspend fun setDismissedUpdateVersion(version: String?) =
+        preferences.setDismissedUpdateVersion(version)
 }

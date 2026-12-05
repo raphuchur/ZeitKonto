@@ -1,6 +1,7 @@
 package com.example.ui
 
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,6 +39,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,18 +52,24 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.local.EntryType
 import com.example.data.local.TimeEntryEntity
+import com.example.data.update.AppUpdateManager
 import com.example.ui.components.ClockOutConfirmationSheet
 import com.example.ui.components.SdBookingSheet
+import com.example.ui.components.UpdateDetailsSheet
 import com.example.ui.components.WorkEntrySheet
 import com.example.ui.screens.BackupSettingsScreen
 import com.example.ui.screens.ClockScreen
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.MonthReportScreen
 import com.example.ui.theme.ZeitKontoTheme
+import com.example.ui.update.AppUpdateViewModel
 
 private enum class ZeitKontoTab(
     val labelRes: Int,
@@ -102,9 +110,14 @@ private enum class ZeitKontoTab(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ZeitKontoApp(viewModel: TimeTrackerViewModel) {
+fun ZeitKontoApp(
+    viewModel: TimeTrackerViewModel,
+    updateViewModel: AppUpdateViewModel
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val updateState by updateViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val snackbarHostState = remember { SnackbarHostState() }
 
     var selectedTab by remember { mutableStateOf(ZeitKontoTab.CLOCK) }
@@ -112,6 +125,22 @@ fun ZeitKontoApp(viewModel: TimeTrackerViewModel) {
     var showManualWorkSheet by remember { mutableStateOf(false) }
     var showSdBookingSheet by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<TimeEntryEntity?>(null) }
+
+    LaunchedEffect(Unit) {
+        updateViewModel.runDailyCheckIfDue(context)
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                updateViewModel.refreshInstallPermissionState(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     // Return to primary Clock tab on system back press from secondary tabs
     BackHandler(enabled = selectedTab != ZeitKontoTab.CLOCK) {
@@ -151,6 +180,28 @@ fun ZeitKontoApp(viewModel: TimeTrackerViewModel) {
         if (message != null) {
             snackbarHostState.showSnackbar(message)
             viewModel.consumeSnackbar()
+        }
+    }
+
+    LaunchedEffect(updateState.snackbarMessage) {
+        val message = updateState.snackbarMessage
+        if (message != null) {
+            snackbarHostState.showSnackbar(message)
+            updateViewModel.consumeSnackbar()
+        }
+    }
+
+    LaunchedEffect(updateState.pendingInstallFile) {
+        val apkFile = updateState.pendingInstallFile
+        if (apkFile != null) {
+            runCatching {
+                context.startActivity(AppUpdateManager.buildInstallApkIntent(context, apkFile))
+            }.onFailure {
+                snackbarHostState.showSnackbar(
+                    "Android-Installer konnte nicht gestartet werden."
+                )
+            }
+            updateViewModel.consumeInstallRequest()
         }
     }
 
@@ -261,6 +312,9 @@ fun ZeitKontoApp(viewModel: TimeTrackerViewModel) {
                         when (selectedTab) {
                             ZeitKontoTab.CLOCK -> ClockScreen(
                                 uiState = uiState,
+                                bannerRelease = updateState.bannerRelease,
+                                onOpenUpdateDetails = updateViewModel::openUpdateSheet,
+                                onDismissUpdateBanner = updateViewModel::dismissBannerForCurrentRelease,
                                 onClockIn = viewModel::clockIn,
                                 onRequestClockOut = { endedAt -> pendingClockOutMillis = endedAt },
                                 onUpdateActiveNote = viewModel::updateActiveSessionNote,
@@ -294,6 +348,7 @@ fun ZeitKontoApp(viewModel: TimeTrackerViewModel) {
 
                             ZeitKontoTab.BACKUP -> BackupSettingsScreen(
                                 uiState = uiState,
+                                updateState = updateState,
                                 onSaveBackupClick = {
                                     backupCreateLauncher.launch(viewModel.buildSuggestedBackupFileName())
                                 },
@@ -309,6 +364,9 @@ fun ZeitKontoApp(viewModel: TimeTrackerViewModel) {
                                 onDefaultSdMinutesChange = viewModel::setDefaultSdMinutes,
                                 onDefaultBreakMinutesChange = viewModel::setDefaultBreakMinutes,
                                 onThemeModeChange = viewModel::setThemeMode,
+                                onToggleAutoUpdateCheck = updateViewModel::setAutoUpdateCheckEnabled,
+                                onCheckUpdatesNow = updateViewModel::checkForUpdateManually,
+                                onOpenAvailableUpdate = updateViewModel::openUpdateSheet,
                                 modifier = contentModifier
                             )
                         }
@@ -422,6 +480,33 @@ fun ZeitKontoApp(viewModel: TimeTrackerViewModel) {
                         }
                     )
                 }
+            }
+
+            val sheetRelease = updateState.activeRelease
+            if (updateState.showUpdateSheet && sheetRelease != null) {
+                UpdateDetailsSheet(
+                    updateState = updateState,
+                    release = sheetRelease,
+                    onDismiss = updateViewModel::closeUpdateSheet,
+                    onStartDownload = { updateViewModel.startDownloadAndInstall(context) },
+                    onCancelDownload = updateViewModel::cancelDownload,
+                    onInstallNow = { updateViewModel.triggerInstall(context) },
+                    onOpenInstallPermissionSettings = {
+                        runCatching {
+                            context.startActivity(
+                                AppUpdateManager.buildInstallPermissionSettingsIntent(context)
+                            )
+                        }
+                    },
+                    onCreateBackupBeforeUpdate = {
+                        backupCreateLauncher.launch(viewModel.buildSuggestedBackupFileName())
+                    },
+                    onOpenReleaseInBrowser = { url ->
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        }
+                    }
+                )
             }
         }
     }
