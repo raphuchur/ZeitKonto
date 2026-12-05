@@ -178,4 +178,51 @@ class ZeitKontoCoreUnitTest {
             )
         )
     }
+
+    @Test
+    fun breakPolicy_appliesGermanStatutoryMinimumBreakAndPreservesFixedOverrides() {
+        // Bis zu 6 Stunden -> 0 Min.
+        assertEquals(0, com.example.util.BreakPolicy.statutoryMinimumBreakMinutes(240)) // 4:00 Std.
+        assertEquals(0, com.example.util.BreakPolicy.statutoryMinimumBreakMinutes(360)) // 6:00 Std.
+
+        // Mehr als 6 bis 9 Stunden -> 30 Min.
+        assertEquals(30, com.example.util.BreakPolicy.statutoryMinimumBreakMinutes(361)) // 6:01 Std.
+        assertEquals(30, com.example.util.BreakPolicy.statutoryMinimumBreakMinutes(390)) // 6:30 Std.
+        assertEquals(30, com.example.util.BreakPolicy.statutoryMinimumBreakMinutes(540)) // 9:00 Std.
+
+        // Mehr als 9 Stunden -> 45 Min.
+        assertEquals(45, com.example.util.BreakPolicy.statutoryMinimumBreakMinutes(541)) // 9:01 Std.
+        assertEquals(45, com.example.util.BreakPolicy.statutoryMinimumBreakMinutes(600)) // 10:00 Std.
+
+        // Auto vs. fixed resolution
+        assertEquals(
+            30,
+            com.example.util.BreakPolicy.resolveDefaultBreakMinutes(
+                com.example.util.BreakPolicy.AUTO_STATUTORY_BREAK,
+                390
+            )
+        )
+        assertEquals(
+            0,
+            com.example.util.BreakPolicy.resolveDefaultBreakMinutes(
+                com.example.util.BreakPolicy.AUTO_STATUTORY_BREAK,
+                240
+            )
+        )
+        assertEquals(15, com.example.util.BreakPolicy.resolveDefaultBreakMinutes(15, 390))
+        assertEquals(
+            com.example.util.BreakPolicy.AUTO_STATUTORY_BREAK,
+            com.example.util.BreakPolicy.sanitizeSetting(com.example.util.BreakPolicy.AUTO_STATUTORY_BREAK)
+        )
+
+        // Backup round-trip preserves automatic statutory setting
+        val json = BackupManager.serializeBackup(
+            entries = emptyList(),
+            preferences = AppPreferences(defaultBreakMinutes = com.example.util.BreakPolicy.AUTO_STATUTORY_BREAK),
+            appVersion = "2.2.0",
+            nowMillis = 1_700_000_000_000L
+        )
+        val parsed = BackupManager.parseAndValidateBackup(json).getOrThrow()
+        assertEquals(com.example.util.BreakPolicy.AUTO_STATUTORY_BREAK, parsed.defaultBreakMinutes)
+    }
 }

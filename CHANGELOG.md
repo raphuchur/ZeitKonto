@@ -6,6 +6,11 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) 
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-05
+
+### Hinzugefügt
+- **Automatische gesetzliche Mindestpause (ArbZG § 4):** Der Standard-Pausenabzug richtet sich nun automatisch nach der erfassten Arbeitszeit (**bis 6 Std.: 0 Min.**, **über 6 bis 9 Std.: 30 Min.**, **über 9 Std.: 45 Min.**) – sowohl beim *Ausstempeln* als auch bei *manuellen Einträgen* und aktualisiert sich dynamisch bei Zeitänderungen. Die Pause bleibt jederzeit per Tipp oder Freitext manuell überschreibbar und lässt sich unter *Einstellungen → Standardwerte & Darstellung* auch auf einen festen Minutenwert umstellen.
+
 ## [2.1.1] - 2026-12-05
 
 ### Geändert

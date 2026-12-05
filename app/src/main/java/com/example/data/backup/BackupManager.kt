@@ -10,6 +10,7 @@ import com.example.data.local.TimeEntryEntity
 import com.example.data.preferences.ActiveClockSession
 import com.example.data.preferences.AppPreferences
 import com.example.data.preferences.UserProfile
+import com.example.util.BreakPolicy
 import com.example.util.DateTimeUtils
 import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
@@ -36,7 +37,7 @@ data class BackupPayload(
 @JsonClass(generateAdapter = true)
 data class BackupSettings(
     val defaultSdMinutes: Int = 450,
-    val defaultBreakMinutes: Int = 0,
+    val defaultBreakMinutes: Int = BreakPolicy.AUTO_STATUTORY_BREAK,
     val themeMode: String = ThemeMode.SYSTEM.storageValue,
     val profileName: String = "",
     val profileCompany: String = "",
@@ -184,7 +185,7 @@ object BackupManager {
                 appVersion = payload.appVersion.ifBlank { "1.0.0" },
                 exportedAtMillis = payload.exportedAtMillis,
                 defaultSdMinutes = payload.settings.defaultSdMinutes.coerceIn(15, 1440),
-                defaultBreakMinutes = payload.settings.defaultBreakMinutes.coerceIn(0, 240),
+                defaultBreakMinutes = BreakPolicy.sanitizeSetting(payload.settings.defaultBreakMinutes),
                 themeMode = ThemeMode.fromStorage(payload.settings.themeMode),
                 activeSession = payload.activeSession?.takeIf { it.startedAtMillis > 0L }?.let {
                     ActiveClockSession(

@@ -119,6 +119,16 @@ class AppUpdateManager(
 
         val LOCAL_FALLBACK_CHANGELOG: List<ReleaseChangelogEntry> = listOf(
             ReleaseChangelogEntry(
+                versionName = "2.2.0",
+                tagName = "v2.2.0",
+                title = "ZeitKonto v2.2.0",
+                publishedDateFormatted = "05.12.2026",
+                releaseNotes = """
+                    ### Hinzugefügt
+                    - **Automatische gesetzliche Mindestpause (ArbZG § 4):** Standardmäßig werden je nach Arbeitszeit automatisch **0 Min.** (bis 6 Std.), **30 Min.** (über 6 bis 9 Std.) oder **45 Min.** (über 9 Std.) Pause vorausgewählt – beim Ausstempeln wie auch bei manuellen Einträgen. Jederzeit direkt änderbar oder in den Einstellungen fest einstellbar.
+                """.trimIndent()
+            ),
+            ReleaseChangelogEntry(
                 versionName = "2.1.1",
                 tagName = "v2.1.1",
                 title = "ZeitKonto v2.1.1",

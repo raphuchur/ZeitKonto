@@ -43,6 +43,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -60,6 +61,7 @@ import com.example.R
 import com.example.data.local.TimeEntryEntity
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalZeitKontoColors
+import com.example.util.BreakPolicy
 import com.example.util.DateTimeUtils
 import kotlin.math.roundToInt
 
@@ -102,12 +104,24 @@ fun ClockOutConfirmationSheet(
 
     var hoursText by remember { mutableStateOf((computedMinutes / 60).toString()) }
     var minutesText by remember { mutableStateOf((computedMinutes % 60).toString()) }
-    var breakText by remember { mutableStateOf(defaultBreakMinutes.toString()) }
+    var breakEditedManually by remember { mutableStateOf(false) }
+    var breakText by remember {
+        mutableStateOf(
+            BreakPolicy.resolveDefaultBreakMinutes(defaultBreakMinutes, computedMinutes).toString()
+        )
+    }
     var note by remember { mutableStateOf(initialNote) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val grossMinutes = ((hoursText.toIntOrNull() ?: 0).coerceAtLeast(0) * 60) +
         (minutesText.toIntOrNull() ?: 0).coerceIn(0, 59)
+
+    LaunchedEffect(grossMinutes, defaultBreakMinutes, breakEditedManually) {
+        if (!breakEditedManually && BreakPolicy.isAutomatic(defaultBreakMinutes)) {
+            breakText = BreakPolicy.statutoryMinimumBreakMinutes(grossMinutes).toString()
+        }
+    }
+
     val breakMinutes = (breakText.toIntOrNull() ?: 0).coerceAtLeast(0)
     val netMinutes = (grossMinutes - breakMinutes).coerceAtLeast(0)
     val extended = LocalZeitKontoColors.current
@@ -231,7 +245,9 @@ fun ClockOutConfirmationSheet(
 
             BreakMinutesSelector(
                 breakText = breakText,
+                autoStatutoryActive = !breakEditedManually && BreakPolicy.isAutomatic(defaultBreakMinutes),
                 onBreakTextChange = {
+                    breakEditedManually = true
                     breakText = it
                     errorMessage = null
                 }
@@ -334,7 +350,7 @@ fun ClockOutConfirmationSheet(
 @Composable
 fun WorkEntrySheet(
     existingEntry: TimeEntryEntity? = null,
-    defaultBreakMinutes: Int = 0,
+    defaultBreakMinutes: Int = BreakPolicy.AUTO_STATUTORY_BREAK,
     onDismiss: () -> Unit,
     onSave: (
         dateEpochDay: Long,
@@ -367,8 +383,12 @@ fun WorkEntrySheet(
     }
     var startMinutes by remember { mutableIntStateOf(existingEntry?.startTimeMinutes ?: 18 * 60) }
     var endMinutes by remember { mutableIntStateOf(existingEntry?.endTimeMinutes ?: 20 * 60) }
+    var breakEditedManually by remember { mutableStateOf(existingEntry != null) }
     var breakText by remember {
-        mutableStateOf((existingEntry?.breakMinutes ?: defaultBreakMinutes).toString())
+        mutableStateOf(
+            (existingEntry?.breakMinutes
+                ?: BreakPolicy.resolveDefaultBreakMinutes(defaultBreakMinutes, 120)).toString()
+        )
     }
     var note by remember { mutableStateOf(existingEntry?.note.orEmpty()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -383,6 +403,13 @@ fun WorkEntrySheet(
             (minutesText.toIntOrNull() ?: 0).coerceIn(0, 59)
         WorkInputMode.TIME_RANGE -> (endMinutes - startMinutes).coerceAtLeast(0)
     }
+
+    LaunchedEffect(grossMinutes, defaultBreakMinutes, breakEditedManually) {
+        if (!breakEditedManually && BreakPolicy.isAutomatic(defaultBreakMinutes)) {
+            breakText = BreakPolicy.statutoryMinimumBreakMinutes(grossMinutes).toString()
+        }
+    }
+
     val breakMinutes = (breakText.toIntOrNull() ?: 0).coerceAtLeast(0)
     val netMinutes = (grossMinutes - breakMinutes).coerceAtLeast(0)
     val extended = LocalZeitKontoColors.current
@@ -533,7 +560,9 @@ fun WorkEntrySheet(
 
             BreakMinutesSelector(
                 breakText = breakText,
+                autoStatutoryActive = !breakEditedManually && BreakPolicy.isAutomatic(defaultBreakMinutes),
                 onBreakTextChange = {
+                    breakEditedManually = true
                     breakText = it
                     errorMessage = null
                 }
@@ -888,15 +917,25 @@ fun SdBookingSheet(
 @Composable
 private fun BreakMinutesSelector(
     breakText: String,
+    autoStatutoryActive: Boolean = false,
     onBreakTextChange: (String) -> Unit
 ) {
     val currentBreak = breakText.toIntOrNull() ?: 0
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.field_break_minutes),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = stringResource(R.string.field_break_minutes),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (autoStatutoryActive) {
+                Text(
+                    text = stringResource(R.string.break_auto_statutory_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)

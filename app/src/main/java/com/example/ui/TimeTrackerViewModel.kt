@@ -19,6 +19,7 @@ import com.example.data.preferences.ActiveClockSession
 import com.example.data.preferences.AppPreferences
 import com.example.data.preferences.UserProfile
 import com.example.data.repository.TimeTrackerRepository
+import com.example.util.BreakPolicy
 import com.example.util.DateTimeUtils
 import com.example.util.YearMonthKey
 import kotlinx.coroutines.Dispatchers
@@ -87,7 +88,7 @@ data class TimeTrackerUiState(
     val currentMonthNetMinutes: Int = 0,
     val activeSession: ActiveClockSession? = null,
     val defaultSdMinutes: Int = 450,
-    val defaultBreakMinutes: Int = 0,
+    val defaultBreakMinutes: Int = BreakPolicy.AUTO_STATUTORY_BREAK,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val lastBackupMillis: Long? = null,
     val userProfile: UserProfile = UserProfile(),

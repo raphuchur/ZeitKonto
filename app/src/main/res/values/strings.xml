@@ -44,6 +44,7 @@
     <string name="field_clock_out_time">Ausgestempelt</string>
     <string name="clockout_time_range_label">Ein- &amp; Ausstempelzeit</string>
     <string name="field_break_minutes">Pausenabzug (Minuten)</string>
+    <string name="break_auto_statutory_hint">Gesetzliche Mindestpause vorausgewählt – jederzeit änderbar</string>
     <string name="field_note">Notiz (optional)</string>
     <string name="field_note_work_placeholder">z. B. Homeoffice, Kundenbesuch, Projektarbeit…</string>
     <string name="field_note_sd_placeholder">z. B. SD-Tag in Firmen-Zeiterfassung gebucht</string>
@@ -135,7 +136,11 @@
     <string name="settings_group_backup_subtitle_manual">Manuell · %1$d lokale Einträge</string>
     <string name="settings_group_backup_subtitle_permission_lost">Ordnerzugriff abgelaufen</string>
     <string name="settings_group_preferences_title">Standardwerte &amp; Darstellung</string>
-    <string name="settings_group_preferences_subtitle">SD %1$s · Pause %2$d Min. · %3$s</string>
+    <string name="settings_group_preferences_subtitle_v2">SD %1$s · Pause %2$s · %3$s</string>
+    <string name="settings_default_break_auto">Gesetzlich (Auto)</string>
+    <string name="settings_default_break_auto_short">Gesetzlich</string>
+    <string name="settings_default_break_fixed_short">%1$d Min.</string>
+    <string name="settings_default_break_auto_desc">Bis 6 Std.: 0 Min. · über 6 bis 9 Std.: 30 Min. · über 9 Std.: 45 Min. (jederzeit änderbar)</string>
     <string name="settings_group_updates_title">App-Updates &amp; Changelog</string>
     <string name="settings_group_updates_subtitle_installed">Version v%1$s · GitHub Releases</string>
     <string name="settings_group_updates_subtitle_available">Update v%1$s verfügbar</string>

@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.local.ThemeMode
+import com.example.util.BreakPolicy
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -40,7 +41,7 @@ data class UserProfile(
 data class AppPreferences(
     val activeSession: ActiveClockSession? = null,
     val defaultSdMinutes: Int = 450, // 7,5 Stunden
-    val defaultBreakMinutes: Int = 0,
+    val defaultBreakMinutes: Int = BreakPolicy.AUTO_STATUTORY_BREAK,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val lastBackupMillis: Long? = null,
     val autoUpdateCheckEnabled: Boolean = true,
@@ -88,7 +89,9 @@ class AppPreferencesRepository(private val context: Context) {
                 )
             },
             defaultSdMinutes = (prefs[Keys.DEFAULT_SD_MINUTES] ?: 450).coerceIn(15, 1440),
-            defaultBreakMinutes = (prefs[Keys.DEFAULT_BREAK_MINUTES] ?: 0).coerceIn(0, 240),
+            defaultBreakMinutes = BreakPolicy.sanitizeSetting(
+                prefs[Keys.DEFAULT_BREAK_MINUTES] ?: BreakPolicy.AUTO_STATUTORY_BREAK
+            ),
             themeMode = ThemeMode.fromStorage(prefs[Keys.THEME_MODE]),
             lastBackupMillis = prefs[Keys.LAST_BACKUP_MILLIS],
             autoUpdateCheckEnabled = prefs[Keys.AUTO_UPDATE_CHECK_ENABLED] ?: true,
@@ -138,7 +141,7 @@ class AppPreferencesRepository(private val context: Context) {
 
     suspend fun setDefaultBreakMinutes(minutes: Int) {
         context.zeitKontoDataStore.edit { prefs ->
-            prefs[Keys.DEFAULT_BREAK_MINUTES] = minutes.coerceIn(0, 240)
+            prefs[Keys.DEFAULT_BREAK_MINUTES] = BreakPolicy.sanitizeSetting(minutes)
         }
     }
 
@@ -231,7 +234,7 @@ class AppPreferencesRepository(private val context: Context) {
     ) {
         context.zeitKontoDataStore.edit { prefs ->
             prefs[Keys.DEFAULT_SD_MINUTES] = defaultSdMinutes.coerceIn(15, 1440)
-            prefs[Keys.DEFAULT_BREAK_MINUTES] = defaultBreakMinutes.coerceIn(0, 240)
+            prefs[Keys.DEFAULT_BREAK_MINUTES] = BreakPolicy.sanitizeSetting(defaultBreakMinutes)
             prefs[Keys.THEME_MODE] = themeMode.storageValue
             if (activeSession != null) {
                 prefs[Keys.ACTIVE_START_MILLIS] = activeSession.startedAtMillis

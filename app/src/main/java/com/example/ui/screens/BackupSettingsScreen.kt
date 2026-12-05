@@ -90,6 +90,7 @@ import com.example.ui.components.ProfileSettingsContent
 import com.example.ui.components.ReadmeViewerSheet
 import com.example.ui.theme.LocalZeitKontoColors
 import com.example.ui.update.AppUpdateUiState
+import com.example.util.BreakPolicy
 import com.example.util.DateTimeUtils
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -158,10 +159,16 @@ fun BackupSettingsScreen(
             stringResource(R.string.settings_group_backup_subtitle_manual, uiState.allEntries.size)
     }
 
+    val breakSummaryLabel = if (BreakPolicy.isAutomatic(uiState.defaultBreakMinutes)) {
+        stringResource(R.string.settings_default_break_auto_short)
+    } else {
+        stringResource(R.string.settings_default_break_fixed_short, uiState.defaultBreakMinutes)
+    }
+
     val preferencesSubtitle = stringResource(
-        R.string.settings_group_preferences_subtitle,
+        R.string.settings_group_preferences_subtitle_v2,
         DateTimeUtils.formatCompactHoursGerman(uiState.defaultSdMinutes),
-        uiState.defaultBreakMinutes,
+        breakSummaryLabel,
         themeLabel
     )
 
@@ -395,6 +402,12 @@ fun BackupSettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
+                            FilterChip(
+                                selected = BreakPolicy.isAutomatic(uiState.defaultBreakMinutes),
+                                onClick = { onDefaultBreakMinutesChange(BreakPolicy.AUTO_STATUTORY_BREAK) },
+                                label = { Text(stringResource(R.string.settings_default_break_auto)) },
+                                modifier = Modifier.testTag("default_break_auto")
+                            )
                             listOf(0, 15, 30, 45).forEach { mins ->
                                 FilterChip(
                                     selected = uiState.defaultBreakMinutes == mins,
@@ -403,6 +416,13 @@ fun BackupSettingsScreen(
                                     modifier = Modifier.testTag("default_break_$mins")
                                 )
                             }
+                        }
+                        if (BreakPolicy.isAutomatic(uiState.defaultBreakMinutes)) {
+                            Text(
+                                text = stringResource(R.string.settings_default_break_auto_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
 
