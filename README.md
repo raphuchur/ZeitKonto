@@ -8,6 +8,17 @@
 
 ---
 
+## Download, Installation & Update (GitHub Releases)
+
+Die jeweils neueste **signierte Release-APK** steht direkt auf der **[GitHub-Release-Seite (Latest)](https://github.com/raphuchur/ZeitKonto/releases/latest)** zum Download bereit.
+
+### Kurzanleitung
+1. Öffne die **[GitHub-Release-Seite](https://github.com/raphuchur/ZeitKonto/releases/latest)** und lade unter **Assets** die signierte Datei `ZeitKonto-vX.Y.Z.apk` herunter.
+2. Tippe auf deinem Android-Gerät auf die heruntergeladene APK-Datei und erlaube bei der Erstinstallation die Installation aus dieser Quelle.
+3. **Verlustfreies Update:** Lade für neue Versionen einfach die aktuelle `ZeitKonto-vX.Y.Z.apk` herunter und installiere sie direkt über die vorhandene App. Da ausschließlich einheitlich signierte Release-APKs mit steigendem `versionCode` veröffentlicht werden (keine Debug-APKs), bleiben alle lokal gespeicherten Arbeitszeiten und SD-Buchungen erhalten. *(Tipp: Vor größeren Updates kannst du zusätzlich unter **Backup** ein JSON-Backup exportieren.)*
+
+---
+
 ## Funktionsumfang
 
 - **Live-Stempeluhr:** Jederzeit ein- und ausstempeln mit sekundengenauer Stoppuhr. Die laufende Sitzung wird lokal gespeichert und überlebt App- und Geräte-Neustarts.
@@ -17,6 +28,31 @@
 - **Monatliche Übersicht & A4-PDF-Export:** Monatsweise Auswertung mit Einzelliste aller Arbeitszeiten, allen SD-Buchungen, Monatssaldo sowie Gesamtsaldo. Direkt als A4-PDF speicherbar oder teilbar (ohne Speicherberechtigungen).
 - **100 % Lokal & JSON-Backup (Export / Import):** Keine Cloud, kein Login, keine Server. Vollständiger JSON-Export und -Import (wahlweise *Zusammenführen* oder *Vollständig ersetzen*) für eigene Backups und den Gerätewechsel.
 - **Modernes Design:** Material Design 3 in Schieferblau mit Hell-, Dunkel- und Systemmodus.
+
+---
+
+## Neue Version veröffentlichen (Automatisches Release)
+
+Das Projekt nutzt **Semantic Versioning** (`MAJOR.MINOR.PATCH`) und pflegt alle Änderungen im [Changelog](CHANGELOG.md).
+
+1. Trage deine Änderungen oben in `CHANGELOG.md` unter einer neuen Versionsüberschrift ein (z. B. `## [1.0.2] - YYYY-MM-DD`).
+2. Committe und pushe auf den Branch `main`:
+
+```bash
+git add CHANGELOG.md
+git commit -m "chore: release v1.0.2"
+git push origin main
+```
+
+3. Der GitHub-Actions-Workflow (`.github/workflows/android-release.yml`) läuft automatisch an:
+   - führt alle Unit- und Robolectric-Tests auf JDK 21 aus,
+   - liest die aktuelle Version und die Release-Notes aus `CHANGELOG.md` aus,
+   - baut und signiert **ausschließlich** die Release-APK (`ZeitKonto-vX.Y.Z.apk`) mit einem automatisch erhöhten `versionCode`,
+   - prüft die APK-Signatur (`apksigner verify`) und verhindert jede Debug-APK-Veröffentlichung,
+   - veröffentlicht bzw. aktualisiert automatisch die **[GitHub-Release-Seite](https://github.com/raphuchur/ZeitKonto/releases/latest)** als *Latest*.
+
+> **Erforderliche Repository-Secrets für signierte Releases:**
+> Unter *Settings → Secrets and variables → Actions* müssen `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` (tolerant abgeglichen / automatisch erkannt) und `KEY_PASSWORD` hinterlegt sein. Fehlen diese Secrets bei einem Release-Lauf, bricht der Workflow bewusst ab, damit niemals eine inkompatible Debug-APK veröffentlicht wird.
 
 ---
 
@@ -38,34 +74,9 @@ Voraussetzungen: JDK 21+ und Android SDK (API 36).
 # Unit-Tests ausführen
 gradle :app:testDebugUnitTest
 
-# Debug-APK bauen
-gradle :app:assembleDebug
-
-# Release-Build mit eigener SemVer-Version (optional)
-gradle :app:assembleRelease -PversionName=1.0.0 -PversionCode=10000
+# Signierte Release-APK lokal bauen
+gradle :app:assembleRelease -PversionName=1.0.1 -PversionCode=10001001
 ```
-
----
-
-## Versionierung, Changelog & GitHub Releases
-
-Das Projekt nutzt **Semantic Versioning** (`MAJOR.MINOR.PATCH`) sowie ein Changelog im Format *Keep a Changelog* (`CHANGELOG.md`).
-
-### Neues Release veröffentlichen
-
-1. Änderungen in `CHANGELOG.md` unter der neuen Version dokumentieren (z. B. `## [1.1.0] - YYYY-MM-DD`).
-2. Änderungen committen und pushen.
-3. Git-Tag erstellen und pushen:
-
-```bash
-git tag v1.1.0
-git push origin v1.1.0
-```
-
-Der GitHub-Actions-Workflow (`.github/workflows/android-release.yml`) baut die App automatisch, führt die Unit-Tests aus, liest die Release-Notes aus `CHANGELOG.md` aus und erstellt eine fertige **GitHub-Release-Seite** mit angehängter APK-Datei.
-
-> **Optional für signierte Release-APKs in GitHub Actions:**
-> Hinterlege unter *Settings → Secrets and variables → Actions* die Secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` (optional, wird tolerant abgeglichen bzw. automatisch aus dem Keystore erkannt) und `KEY_PASSWORD`. Ohne diese Secrets erzeugt der Workflow automatisch eine installierbare Debug-APK für die Release-Seite.
 
 ---
 

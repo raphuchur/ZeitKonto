@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build-test-release:
-    name: Build, Test & Release
+    name: Build, Test & Signed Release
     runs-on: ubuntu-latest
 
     steps:
@@ -38,27 +38,39 @@ jobs:
         id: version
         shell: bash
         run: |
+          set -euo pipefail
+
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             RAW_TAG="${GITHUB_REF#refs/tags/v}"
           else
-            RAW_TAG="1.0.0-dev.${GITHUB_RUN_NUMBER}"
+            CHANGELOG_VER="$(grep -E '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' CHANGELOG.md | head -n 1 | sed -E 's/^## \[([0-9]+\.[0-9]+\.[0-9]+)\].*/\1/' || true)"
+            RAW_TAG="${CHANGELOG_VER:-1.0.1}"
           fi
 
           BASE_VER="${RAW_TAG%%-*}"
           IFS='.' read -r MAJOR MINOR PATCH <<< "${BASE_VER}"
-          MAJOR=${MAJOR:-1}
-          MINOR=${MINOR:-0}
-          PATCH=${PATCH:-0}
-          VERSION_CODE=$(( MAJOR * 10000 + MINOR * 100 + PATCH ))
+          MAJOR=$((10#${MAJOR:-1}))
+          MINOR=$((10#${MINOR:-0}))
+          PATCH=$((10#${PATCH:-0}))
+          RUN_NUM=$((10#${GITHUB_RUN_NUMBER:-1}))
+          VERSION_CODE=$(( MAJOR * 10000000 + MINOR * 100000 + PATCH * 1000 + RUN_NUM ))
           if [ "${VERSION_CODE}" -lt 1 ]; then
             VERSION_CODE=1
           fi
 
+          SHOULD_RELEASE="false"
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+            if [ "${GITHUB_REF}" = "refs/heads/main" ] || [[ "${GITHUB_REF}" == refs/tags/v* ]] || [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+              SHOULD_RELEASE="true"
+            fi
+          fi
+
+          echo "Resolved version: v${RAW_TAG} (versionCode=${VERSION_CODE}, should_release=${SHOULD_RELEASE})"
           echo "version_name=${RAW_TAG}" >> "$GITHUB_OUTPUT"
           echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
-          echo "is_tag=$([[ "${GITHUB_REF}" == refs/tags/v* ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "should_release=${SHOULD_RELEASE}" >> "$GITHUB_OUTPUT"
 
-      - name: Ensure Debug Keystore for CI
+      - name: Ensure Debug Keystore for Unit Test Gradle Config
         shell: bash
         run: |
           if [ ! -f debug.keystore ]; then
@@ -80,14 +92,9 @@ jobs:
       - name: Run Unit Tests
         run: gradle :app:testDebugUnitTest --stacktrace
 
-      - name: Build Debug APK
-        run: >
-          gradle :app:assembleDebug
-          -PversionName=${{ steps.version.outputs.version_name }}
-          -PversionCode=${{ steps.version.outputs.version_code }}
-
-      - name: Build Signed Release APK (when signing secrets are configured)
+      - name: Build & Verify Signed Release APK
         id: release_apk
+        if: steps.version.outputs.should_release == 'true'
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -99,13 +106,12 @@ jobs:
           trap 'rm -f my-upload-key.jks my-upload-key.decoded' EXIT
 
           if [ -z "${KEYSTORE_BASE64:-}" ] || [ -z "${KEYSTORE_PASSWORD:-}" ]; then
-            echo "Signing secrets not configured; skipping signed Release APK build."
-            echo "has_release=false" >> "$GITHUB_OUTPUT"
-            exit 0
+            echo "::error::Release signing secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD) are missing. Publishing unsigned or debug APKs is disabled to protect lossless updates."
+            exit 1
           fi
 
           decode_b64() {
-            printf '%s\n' "$1" | grep -v '^-----' | tr -d '[:space:]' | base64 -d
+            printf '%s\n' "$1" | grep -v '^[[:space:]]*-----' | tr -d '[:space:]' | base64 -d
           }
 
           if ! decode_b64 "$KEYSTORE_BASE64" > my-upload-key.jks; then
@@ -133,11 +139,10 @@ jobs:
           KEYTOOL_OUT=""
           KEYTOOL_OK=false
 
-          # Try opening keystore directly; if format is invalid and decoded file is text/PEM/base64, try one extra base64 decode layer
           if KEYTOOL_OUT="$(try_keytool_list my-upload-key.jks "$STORE_PASSWORD")"; then
             KEYTOOL_OK=true
           elif printf '%s' "$KEYTOOL_OUT" | grep -qiE 'Invalid keystore format|Unrecognized keystore format'; then
-            if grep -v '^-----' my-upload-key.jks | tr -d '[:space:]' | base64 -d > my-upload-key.decoded 2>/dev/null && [ -s my-upload-key.decoded ]; then
+            if grep -v '^[[:space:]]*-----' my-upload-key.jks | tr -d '[:space:]' | base64 -d > my-upload-key.decoded 2>/dev/null && [ -s my-upload-key.decoded ]; then
               if KEYTOOL_OUT_2="$(try_keytool_list my-upload-key.decoded "$STORE_PASSWORD")"; then
                 mv my-upload-key.decoded my-upload-key.jks
                 KEYTOOL_OUT="$KEYTOOL_OUT_2"
@@ -147,7 +152,6 @@ jobs:
             fi
           fi
 
-          # Try CR/LF-trimmed store password or fallback to KEY_PASSWORD if keystore open still failed
           if [ "$KEYTOOL_OK" != "true" ] && [ "$TRIM_STORE_PASS" != "$STORE_PASSWORD" ]; then
             if KEYTOOL_OUT_2="$(try_keytool_list my-upload-key.jks "$TRIM_STORE_PASS")"; then
               STORE_PASSWORD="$TRIM_STORE_PASS"
@@ -252,35 +256,50 @@ jobs:
           fi
 
           export STORE_PASSWORD KEY_PASSWORD
-          gradle :app:assembleRelease \
-            -PversionName="${{ steps.version.outputs.version_name }}" \
-            -PversionCode="${{ steps.version.outputs.version_code }}"
-          echo "has_release=true" >> "$GITHUB_OUTPUT"
-
-      - name: Prepare Versioned APK Artifact
-        id: artifact
-        shell: bash
-        run: |
-          mkdir -p dist
           VERSION="${{ steps.version.outputs.version_name }}"
-          if [ "${{ steps.release_apk.outputs.has_release }}" == "true" ] && [ -f app/build/outputs/apk/release/app-release.apk ]; then
-            cp app/build/outputs/apk/release/app-release.apk "dist/ZeitKonto-v${VERSION}-release.apk"
-            echo "apk_path=dist/ZeitKonto-v${VERSION}-release.apk" >> "$GITHUB_OUTPUT"
-          else
-            cp app/build/outputs/apk/debug/app-debug.apk "dist/ZeitKonto-v${VERSION}-debug.apk"
-            echo "apk_path=dist/ZeitKonto-v${VERSION}-debug.apk" >> "$GITHUB_OUTPUT"
+          VERSION_CODE="${{ steps.version.outputs.version_code }}"
+
+          gradle :app:assembleRelease \
+            -PversionName="${VERSION}" \
+            -PversionCode="${VERSION_CODE}"
+
+          RELEASE_APK="app/build/outputs/apk/release/app-release.apk"
+          if [ ! -s "${RELEASE_APK}" ]; then
+            echo "::error::Signed release APK was not generated at ${RELEASE_APK}."
+            exit 1
           fi
 
-      - name: Upload APK Build Artifact
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          APKSIGNER="$(find "${SDK_ROOT}/build-tools" -maxdepth 2 -type f -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -n "${APKSIGNER}" ]; then
+            VERIFY_OUT="$("${APKSIGNER}" verify --print-certs "${RELEASE_APK}" 2>&1)"
+            echo "${VERIFY_OUT}"
+            if printf '%s' "${VERIFY_OUT}" | grep -qiE 'CN=Android Debug|CN=ZeitKonto CI'; then
+              echo "::error::Refusing to publish APK signed with a debug certificate."
+              exit 1
+            fi
+          else
+            echo "::error::apksigner not found; refusing to publish unverified APK."
+            exit 1
+          fi
+
+          mkdir -p dist
+          OUT_APK="dist/ZeitKonto-v${VERSION}.apk"
+          cp "${RELEASE_APK}" "${OUT_APK}"
+          echo "apk_path=${OUT_APK}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Signed Release APK Artifact
+        if: steps.version.outputs.should_release == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: ZeitKonto-${{ steps.version.outputs.version_name }}
-          path: ${{ steps.artifact.outputs.apk_path }}
+          name: ZeitKonto-v${{ steps.version.outputs.version_name }}
+          path: ${{ steps.release_apk.outputs.apk_path }}
 
-      - name: Extract Changelog Notes for Tag
-        if: steps.version.outputs.is_tag == 'true'
+      - name: Extract Changelog Notes for Release
+        if: steps.version.outputs.should_release == 'true'
         shell: bash
         run: |
+          set -euo pipefail
           VERSION="${{ steps.version.outputs.version_name }}"
           awk -v ver="## [${VERSION}]" '
             index($0, ver) == 1 { found=1; next }
@@ -292,12 +311,21 @@ jobs:
             echo "Release v${VERSION} von ZeitKonto (rein privates, mit KI erstelltes Projekt)." > release_notes.md
           fi
 
+          cat <<'EOF' >> release_notes.md
+
+          ---
+          > **Update-Hinweis:** Diese APK ist eine signierte Release-Version. Bei einem Update über eine bestehende signierte **ZeitKonto**-Installation bleiben alle lokalen Daten erhalten.
+          EOF
+
       - name: Publish GitHub Release
-        if: steps.version.outputs.is_tag == 'true'
+        if: steps.version.outputs.should_release == 'true'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.version.outputs.version_name }}
+          target_commitish: ${{ github.sha }}
           name: ZeitKonto v${{ steps.version.outputs.version_name }}
           body_path: release_notes.md
-          files: ${{ steps.artifact.outputs.apk_path }}
+          files: ${{ steps.release_apk.outputs.apk_path }}
+          make_latest: true
           draft: false
           prerelease: false

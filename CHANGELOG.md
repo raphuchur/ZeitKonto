@@ -6,6 +6,21 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) 
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-05
+
+### Hinzugefügt
+- **Automatische GitHub-Release-Seite:** Bei jedem Push auf `main` wird automatisch die aktuelle signierte Release-APK (`ZeitKonto-vX.Y.Z.apk`) samt Changelog-Notizen als neuestes Release veröffentlicht.
+- **Signatur-Verifikation vor Veröffentlichung:** Jede erzeugte Release-APK wird vor dem Upload per `apksigner verify` geprüft und gegen Debug-Zertifikate abgesichert.
+- **Kurzanleitung in der README:** Kompakte Anleitung zum Installieren, verlustfreien Aktualisieren und Veröffentlichen neuer Versionen ergänzt.
+
+### Geändert
+- **Ausschließlich signierte Release-APKs:** Debug-APKs werden nicht mehr gebaut, hochgeladen oder auf der Release-Seite veröffentlicht, damit direkte Updates auf dem Smartphone ohne Datenverlust gewährleistet sind.
+- **Monoton steigender `versionCode`:** Der Android-`versionCode` steigt bei jedem Release-Build automatisch an, sodass Updates direkt über bestehende Installationen möglich sind.
+- **CI-Laufzeit auf JDK 21 aktualisiert:** GitHub Actions nutzt nun Temurin JDK 21 (`actions/setup-java@v5`), sodass Robolectric-Tests für Android SDK 36 stabil durchlaufen.
+
+### Behoben
+- **GitHub-Actions-Secrets & Keystore-Signierung:** Ungültigen `secrets`-Ausdruck im Workflow behoben, Secret-Namen (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) abgestimmt sowie tolerante Alias-Auflösung und Base64-Bereinigung ergänzt.
+
 ## [1.0.0] - 2026-12-05
 
 ### Hinzugefügt
