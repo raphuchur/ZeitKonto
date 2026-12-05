@@ -123,6 +123,20 @@ class AppUpdateManager(
 
         val LOCAL_FALLBACK_CHANGELOG: List<ReleaseChangelogEntry> = listOf(
             ReleaseChangelogEntry(
+                versionName = "2.5.0",
+                tagName = "v2.5.0",
+                title = "ZeitKonto v2.5.0",
+                publishedDateFormatted = "05.12.2026",
+                releaseNotes = """
+                    ### Hinzugefügt
+                    - **Benutzerdefinierter SD- & Pausenabzug:** Eigene Werte für Standard-SD (Stunden & Minuten) und Standard-Pause (0–240 Min.) direkt in den Einstellungen festlegbar.
+                    - **Stempeluhr-Benachrichtigung schaltbar:** Neuer Ein-/Aus-Schalter in den Einstellungen zum Aktivieren oder Deaktivieren der Statusleisten-Benachrichtigung.
+
+                    ### Geändert
+                    - **SD-Vorauswahl:** `7,7 h` wurde entfernt und durch *Benutzerdefiniert* ersetzt.
+                """.trimIndent()
+            ),
+            ReleaseChangelogEntry(
                 versionName = "2.4.0",
                 tagName = "v2.4.0",
                 title = "ZeitKonto v2.4.0",

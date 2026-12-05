@@ -443,7 +443,8 @@ fun ZeitKontoApp(
                                 },
                                 onClockIn = {
                                     viewModel.clockIn()
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                    if (uiState.clockNotificationEnabled &&
+                                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                                         !ClockNotificationManager.hasNotificationPermission(context) &&
                                         !hasPromptedNotificationPermission
                                     ) {
@@ -512,6 +513,17 @@ fun ZeitKontoApp(
                                     viewModel.saveUserProfile(name, company, department)
                                 },
                                 notificationsEnabled = notificationsEnabled,
+                                onToggleClockNotification = { enabled ->
+                                    viewModel.setClockNotificationEnabled(enabled)
+                                    if (enabled &&
+                                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                        !ClockNotificationManager.hasNotificationPermission(context) &&
+                                        !hasPromptedNotificationPermission
+                                    ) {
+                                        hasPromptedNotificationPermission = true
+                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    }
+                                },
                                 onManageNotificationsClick = {
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                                         !notificationsEnabled &&

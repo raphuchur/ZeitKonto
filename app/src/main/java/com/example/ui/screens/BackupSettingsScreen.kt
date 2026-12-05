@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -49,21 +50,25 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -75,6 +80,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
@@ -115,6 +121,7 @@ fun BackupSettingsScreen(
     onThemeModeChange: (ThemeMode) -> Unit,
     onSaveUserProfile: (String, String, String) -> Unit,
     notificationsEnabled: Boolean,
+    onToggleClockNotification: (Boolean) -> Unit,
     onManageNotificationsClick: () -> Unit,
     onToggleAutoUpdateCheck: (Boolean) -> Unit,
     onSelectAutoUpdateInterval: (Int) -> Unit,
@@ -372,6 +379,20 @@ fun BackupSettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    val sdPresets = listOf(
+                        420 to "7,0 h",
+                        450 to "7,5 h",
+                        480 to "8,0 h"
+                    )
+                    val isCustomSd = sdPresets.none { it.first == uiState.defaultSdMinutes }
+                    var showCustomSdInput by remember { mutableStateOf(false) }
+                    var customSdHoursText by remember(uiState.defaultSdMinutes) {
+                        mutableStateOf((uiState.defaultSdMinutes / 60).toString())
+                    }
+                    var customSdMinutesText by remember(uiState.defaultSdMinutes) {
+                        mutableStateOf((uiState.defaultSdMinutes % 60).toString())
+                    }
+
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = stringResource(R.string.settings_default_sd),
@@ -381,23 +402,110 @@ fun BackupSettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            listOf(
-                                420 to "7,0 h",
-                                450 to "7,5 h",
-                                462 to "7,7 h",
-                                480 to "8,0 h"
-                            ).forEach { (mins, label) ->
+                            sdPresets.forEach { (mins, label) ->
                                 FilterChip(
-                                    selected = uiState.defaultSdMinutes == mins,
-                                    onClick = { onDefaultSdMinutesChange(mins) },
+                                    selected = !showCustomSdInput && uiState.defaultSdMinutes == mins,
+                                    onClick = {
+                                        showCustomSdInput = false
+                                        onDefaultSdMinutesChange(mins)
+                                    },
                                     label = { Text(label) },
                                     modifier = Modifier.testTag("default_sd_$mins")
                                 )
+                            }
+                            FilterChip(
+                                selected = showCustomSdInput || isCustomSd,
+                                onClick = {
+                                    customSdHoursText = (uiState.defaultSdMinutes / 60).toString()
+                                    customSdMinutesText = (uiState.defaultSdMinutes % 60).toString()
+                                    showCustomSdInput = !showCustomSdInput
+                                },
+                                label = {
+                                    Text(
+                                        if (isCustomSd && !showCustomSdInput) {
+                                            "${stringResource(R.string.settings_custom_option)} (${
+                                                DateTimeUtils.formatCompactHoursGerman(uiState.defaultSdMinutes)
+                                            })"
+                                        } else {
+                                            stringResource(R.string.settings_custom_option)
+                                        }
+                                    )
+                                },
+                                modifier = Modifier.testTag("default_sd_custom_chip")
+                            )
+                        }
+
+                        AnimatedVisibility(visible = showCustomSdInput) {
+                            val parsedH = customSdHoursText.toIntOrNull() ?: 0
+                            val parsedM = customSdMinutesText.toIntOrNull() ?: 0
+                            val totalSdMinutes = (parsedH * 60) + parsedM
+                            val isValidSd = (customSdHoursText.isNotEmpty() || customSdMinutesText.isNotEmpty()) &&
+                                parsedM in 0..59 &&
+                                totalSdMinutes in 15..1440
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = customSdHoursText,
+                                    onValueChange = { raw ->
+                                        customSdHoursText = raw.filter(Char::isDigit).take(2)
+                                    },
+                                    label = { Text(stringResource(R.string.field_hours)) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    singleLine = true,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("default_sd_custom_hours_input")
+                                )
+                                OutlinedTextField(
+                                    value = customSdMinutesText,
+                                    onValueChange = { raw ->
+                                        customSdMinutesText = raw.filter(Char::isDigit).take(2)
+                                    },
+                                    label = { Text(stringResource(R.string.field_minutes)) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    singleLine = true,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("default_sd_custom_minutes_input")
+                                )
+                                FilledTonalButton(
+                                    onClick = {
+                                        if (isValidSd) {
+                                            onDefaultSdMinutesChange(totalSdMinutes)
+                                            showCustomSdInput = false
+                                        }
+                                    },
+                                    enabled = isValidSd,
+                                    modifier = Modifier
+                                        .height(52.dp)
+                                        .testTag("default_sd_custom_apply")
+                                ) {
+                                    Text(stringResource(R.string.settings_custom_apply))
+                                }
                             }
                         }
                     }
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    val breakPresets = listOf(0, 15, 30, 45)
+                    val isCustomBreak = !BreakPolicy.isAutomatic(uiState.defaultBreakMinutes) &&
+                        uiState.defaultBreakMinutes !in breakPresets
+                    var showCustomBreakInput by remember { mutableStateOf(false) }
+                    var customBreakText by remember(uiState.defaultBreakMinutes) {
+                        mutableStateOf(
+                            if (BreakPolicy.isAutomatic(uiState.defaultBreakMinutes)) {
+                                "30"
+                            } else {
+                                uiState.defaultBreakMinutes.toString()
+                            }
+                        )
+                    }
 
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
@@ -409,20 +517,87 @@ fun BackupSettingsScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             FilterChip(
-                                selected = BreakPolicy.isAutomatic(uiState.defaultBreakMinutes),
-                                onClick = { onDefaultBreakMinutesChange(BreakPolicy.AUTO_STATUTORY_BREAK) },
+                                selected = !showCustomBreakInput && BreakPolicy.isAutomatic(uiState.defaultBreakMinutes),
+                                onClick = {
+                                    showCustomBreakInput = false
+                                    onDefaultBreakMinutesChange(BreakPolicy.AUTO_STATUTORY_BREAK)
+                                },
                                 label = { Text(stringResource(R.string.settings_default_break_auto)) },
                                 modifier = Modifier.testTag("default_break_auto")
                             )
-                            listOf(0, 15, 30, 45).forEach { mins ->
+                            breakPresets.forEach { mins ->
                                 FilterChip(
-                                    selected = uiState.defaultBreakMinutes == mins,
-                                    onClick = { onDefaultBreakMinutesChange(mins) },
+                                    selected = !showCustomBreakInput && uiState.defaultBreakMinutes == mins,
+                                    onClick = {
+                                        showCustomBreakInput = false
+                                        onDefaultBreakMinutesChange(mins)
+                                    },
                                     label = { Text("$mins Min.") },
                                     modifier = Modifier.testTag("default_break_$mins")
                                 )
                             }
+                            FilterChip(
+                                selected = showCustomBreakInput || isCustomBreak,
+                                onClick = {
+                                    customBreakText = if (BreakPolicy.isAutomatic(uiState.defaultBreakMinutes)) {
+                                        "30"
+                                    } else {
+                                        uiState.defaultBreakMinutes.toString()
+                                    }
+                                    showCustomBreakInput = !showCustomBreakInput
+                                },
+                                label = {
+                                    Text(
+                                        if (isCustomBreak && !showCustomBreakInput) {
+                                            "${stringResource(R.string.settings_custom_option)} (${uiState.defaultBreakMinutes} Min.)"
+                                        } else {
+                                            stringResource(R.string.settings_custom_option)
+                                        }
+                                    )
+                                },
+                                modifier = Modifier.testTag("default_break_custom_chip")
+                            )
                         }
+
+                        AnimatedVisibility(visible = showCustomBreakInput) {
+                            val parsedBreak = customBreakText.toIntOrNull()
+                            val isValidBreak = parsedBreak != null && parsedBreak in 0..240
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = customBreakText,
+                                    onValueChange = { raw ->
+                                        customBreakText = raw.filter(Char::isDigit).take(3)
+                                    },
+                                    label = { Text(stringResource(R.string.settings_custom_break_label)) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    singleLine = true,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("default_break_custom_input")
+                                )
+                                FilledTonalButton(
+                                    onClick = {
+                                        if (parsedBreak != null && isValidBreak) {
+                                            onDefaultBreakMinutesChange(parsedBreak)
+                                            showCustomBreakInput = false
+                                        }
+                                    },
+                                    enabled = isValidBreak,
+                                    modifier = Modifier
+                                        .height(52.dp)
+                                        .testTag("default_break_custom_apply")
+                                ) {
+                                    Text(stringResource(R.string.settings_custom_apply))
+                                }
+                            }
+                        }
+
                         if (BreakPolicy.isAutomatic(uiState.defaultBreakMinutes)) {
                             Text(
                                 text = stringResource(R.string.settings_default_break_auto_desc),
@@ -460,47 +635,61 @@ fun BackupSettingsScreen(
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (notificationsEnabled) {
-                                Icons.Outlined.NotificationsActive
-                            } else {
-                                Icons.Outlined.NotificationsOff
-                            },
-                            contentDescription = null,
-                            tint = if (notificationsEnabled) {
-                                extended.workAccent
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                    val isClockNotificationActive = uiState.clockNotificationEnabled && notificationsEnabled
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(
-                                text = stringResource(R.string.settings_notifications_title),
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                            Text(
-                                text = if (notificationsEnabled) {
-                                    stringResource(R.string.settings_notifications_enabled)
+                            Icon(
+                                imageVector = if (isClockNotificationActive) {
+                                    Icons.Outlined.NotificationsActive
                                 } else {
-                                    stringResource(R.string.settings_notifications_disabled)
+                                    Icons.Outlined.NotificationsOff
                                 },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                contentDescription = null,
+                                tint = if (isClockNotificationActive) {
+                                    extended.workAccent
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.settings_notifications_title),
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                                Text(
+                                    text = when {
+                                        !uiState.clockNotificationEnabled ->
+                                            stringResource(R.string.settings_notifications_turned_off)
+                                        notificationsEnabled ->
+                                            stringResource(R.string.settings_notifications_enabled)
+                                        else ->
+                                            stringResource(R.string.settings_notifications_disabled)
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = uiState.clockNotificationEnabled,
+                                onCheckedChange = onToggleClockNotification,
+                                modifier = Modifier.testTag("settings_clock_notification_switch")
                             )
                         }
-                        if (!notificationsEnabled) {
+
+                        AnimatedVisibility(visible = uiState.clockNotificationEnabled && !notificationsEnabled) {
                             OutlinedButton(
                                 onClick = onManageNotificationsClick,
-                                modifier = Modifier.testTag("settings_enable_notifications_button")
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("settings_enable_notifications_button")
                             ) {
                                 Text(stringResource(R.string.settings_notifications_action_allow))
                             }

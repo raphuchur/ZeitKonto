@@ -92,6 +92,7 @@ data class TimeTrackerUiState(
     val defaultSdMinutes: Int = 450,
     val defaultBreakMinutes: Int = BreakPolicy.AUTO_STATUTORY_BREAK,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val clockNotificationEnabled: Boolean = true,
     val lastBackupMillis: Long? = null,
     val userProfile: UserProfile = UserProfile(),
     val shouldShowProfilePrompt: Boolean = false,
@@ -283,6 +284,7 @@ class TimeTrackerViewModel(
             defaultSdMinutes = prefs.defaultSdMinutes,
             defaultBreakMinutes = prefs.defaultBreakMinutes,
             themeMode = prefs.themeMode,
+            clockNotificationEnabled = prefs.clockNotificationEnabled,
             lastBackupMillis = prefs.lastBackupMillis,
             userProfile = prefs.userProfile,
             shouldShowProfilePrompt = !prefs.profilePromptShown,
@@ -505,6 +507,17 @@ class TimeTrackerViewModel(
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
             repository.setThemeMode(mode)
+        }
+    }
+
+    fun setClockNotificationEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setClockNotificationEnabled(enabled)
+            snackbarMessageFlow.value = if (enabled) {
+                "Stempeluhr-Benachrichtigung aktiviert."
+            } else {
+                "Stempeluhr-Benachrichtigung deaktiviert."
+            }
         }
     }
 

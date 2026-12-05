@@ -197,6 +197,9 @@
     <string name="settings_section_title">Standardwerte &amp; Darstellung</string>
     <string name="settings_default_sd">Standard-SD-Abzug</string>
     <string name="settings_default_break">Standard-Pausenabzug</string>
+    <string name="settings_custom_option">Benutzerdefiniert</string>
+    <string name="settings_custom_break_label">Pause in Minuten (0–240)</string>
+    <string name="settings_custom_apply">Übernehmen</string>
     <string name="settings_theme">Farbschema</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Hell</string>
@@ -306,7 +309,8 @@
     <string name="notification_permission_denied_hint">Benachrichtigungen sind deaktiviert – für die laufende Statusanzeige kannst du sie jederzeit in den Systemeinstellungen aktivieren.</string>
     <string name="settings_notifications_title">Stempeluhr-Benachrichtigung</string>
     <string name="settings_notifications_enabled">Aktiv – zeigt Startzeit, Stoppuhr &amp; Ausstempeln in der Statusleiste</string>
-    <string name="settings_notifications_disabled">Deaktiviert – Benachrichtigungsfreigabe in Android erforderlich</string>
+    <string name="settings_notifications_turned_off">Ausgeschaltet – keine Statusleisten-Benachrichtigung beim Stempeln</string>
+    <string name="settings_notifications_disabled">Eingeschaltet, aber Android-Benachrichtigungsfreigabe fehlt</string>
     <string name="settings_notifications_action_allow">Freigeben</string>
     <string name="settings_notifications_action_open">Systemeinstellungen</string>
 

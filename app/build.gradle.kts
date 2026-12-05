@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.zeitkonto.qrxvmp"
     minSdk = 24
     targetSdk = 36
-    versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 17
-    versionName = (project.findProperty("versionName") as String?) ?: "2.4.0"
+    versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 18
+    versionName = (project.findProperty("versionName") as String?) ?: "2.5.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

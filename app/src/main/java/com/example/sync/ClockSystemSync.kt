@@ -16,12 +16,14 @@ object ClockSystemSync {
      */
     suspend fun enforceAutoClockOutIfExpired(context: Context): PendingAutoClockOut? {
         val appContext = context.applicationContext
-        val triggered = AppPreferencesRepository(appContext)
-            .completeActiveSessionAsAutoClockOutIfExpired()
+        val prefsRepo = AppPreferencesRepository(appContext)
+        val triggered = prefsRepo.completeActiveSessionAsAutoClockOutIfExpired()
         if (triggered != null) {
             ClockNotificationManager.cancel(appContext)
             AutoClockOutScheduler.cancel(appContext)
-            ClockNotificationManager.showAutoClockOutNotice(appContext, triggered)
+            if (prefsRepo.getSnapshot().clockNotificationEnabled) {
+                ClockNotificationManager.showAutoClockOutNotice(appContext, triggered)
+            }
         }
         return triggered
     }
@@ -34,8 +36,11 @@ object ClockSystemSync {
         val entries = ZeitKontoDatabase.getInstance(appContext).timeEntryDao().getAllEntriesOnce()
         val totalBalanceMinutes = entries.sumOf { it.signedMinutes }
 
-        ClockNotificationManager.syncForSession(appContext, prefs.activeSession)
-        if (prefs.pendingAutoClockOut == null) {
+        ClockNotificationManager.syncForSession(
+            appContext,
+            if (prefs.clockNotificationEnabled) prefs.activeSession else null
+        )
+        if (!prefs.clockNotificationEnabled || prefs.pendingAutoClockOut == null) {
             ClockNotificationManager.cancelAutoClockOutNotice(appContext)
         }
 

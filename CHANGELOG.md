@@ -6,6 +6,15 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) 
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-05
+
+### Hinzugefügt
+- **Benutzerdefinierter SD- & Pausenabzug:** Unter *Einstellungen → Standardwerte & Darstellung* lassen sich nun beliebige eigene Werte für den Standard-SD-Abzug (Stunden & Minuten) sowie den Standard-Pausenabzug (0–240 Minuten) festlegen.
+- **Schalter für Stempeluhr-Benachrichtigung:** Die Statusleisten-Benachrichtigung der Stempeluhr lässt sich jetzt direkt in den Einstellungen ein- und ausschalten.
+
+### Geändert
+- **Standard-SD-Auswahl aufgeräumt:** Die Vorauswahl `7,7 h` wurde entfernt und durch die flexible Option *Benutzerdefiniert* ersetzt.
+
 ## [2.4.0] - 2026-12-05
 
 ### Geändert

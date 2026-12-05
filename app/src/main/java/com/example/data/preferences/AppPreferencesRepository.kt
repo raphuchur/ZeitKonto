@@ -52,6 +52,7 @@ data class AppPreferences(
     val defaultSdMinutes: Int = 450, // 7,5 Stunden
     val defaultBreakMinutes: Int = BreakPolicy.AUTO_STATUTORY_BREAK,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val clockNotificationEnabled: Boolean = true,
     val lastBackupMillis: Long? = null,
     val autoUpdateCheckEnabled: Boolean = true,
     val autoUpdateIntervalMinutes: Int = AppUpdateManager.DEFAULT_AUTO_UPDATE_INTERVAL_MINUTES,
@@ -77,6 +78,7 @@ class AppPreferencesRepository(private val context: Context) {
         val DEFAULT_SD_MINUTES = intPreferencesKey("default_sd_minutes")
         val DEFAULT_BREAK_MINUTES = intPreferencesKey("default_break_minutes")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val CLOCK_NOTIFICATION_ENABLED = booleanPreferencesKey("clock_notification_enabled")
         val LAST_BACKUP_MILLIS = longPreferencesKey("last_backup_millis")
         val AUTO_UPDATE_CHECK_ENABLED = booleanPreferencesKey("auto_update_check_enabled")
         val AUTO_UPDATE_INTERVAL_MINUTES = intPreferencesKey("auto_update_interval_minutes")
@@ -118,6 +120,7 @@ class AppPreferencesRepository(private val context: Context) {
                 prefs[Keys.DEFAULT_BREAK_MINUTES] ?: BreakPolicy.AUTO_STATUTORY_BREAK
             ),
             themeMode = ThemeMode.fromStorage(prefs[Keys.THEME_MODE]),
+            clockNotificationEnabled = prefs[Keys.CLOCK_NOTIFICATION_ENABLED] ?: true,
             lastBackupMillis = prefs[Keys.LAST_BACKUP_MILLIS],
             autoUpdateCheckEnabled = prefs[Keys.AUTO_UPDATE_CHECK_ENABLED] ?: true,
             autoUpdateIntervalMinutes = AppUpdateManager.sanitizeUpdateIntervalMinutes(
@@ -215,6 +218,12 @@ class AppPreferencesRepository(private val context: Context) {
     suspend fun setThemeMode(themeMode: ThemeMode) {
         context.zeitKontoDataStore.edit { prefs ->
             prefs[Keys.THEME_MODE] = themeMode.storageValue
+        }
+    }
+
+    suspend fun setClockNotificationEnabled(enabled: Boolean) {
+        context.zeitKontoDataStore.edit { prefs ->
+            prefs[Keys.CLOCK_NOTIFICATION_ENABLED] = enabled
         }
     }
 

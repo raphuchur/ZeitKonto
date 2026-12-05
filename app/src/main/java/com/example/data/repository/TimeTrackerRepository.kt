@@ -266,6 +266,11 @@ class TimeTrackerRepository(
 
     suspend fun setThemeMode(themeMode: ThemeMode) = preferences.setThemeMode(themeMode)
 
+    suspend fun setClockNotificationEnabled(enabled: Boolean) {
+        preferences.setClockNotificationEnabled(enabled)
+        notifyClockDataMutated()
+    }
+
     suspend fun setUserProfile(name: String, company: String, department: String) =
         preferences.setUserProfile(name = name, company = company, department = department)
 
