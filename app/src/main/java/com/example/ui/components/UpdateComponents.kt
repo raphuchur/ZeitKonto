@@ -163,6 +163,7 @@ fun UpdateAvailableBanner(
 fun UpdateDetailsSheet(
     updateState: AppUpdateUiState,
     release: ReleaseUpdateInfo,
+    isAutoBackupActive: Boolean = false,
     onDismiss: () -> Unit,
     onStartDownload: () -> Unit,
     onCancelDownload: () -> Unit,
@@ -297,47 +298,51 @@ fun UpdateDetailsSheet(
                 }
             }
 
-            // Backup Tip Card
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = extended.workContainer.copy(alpha = 0.55f),
-                border = BorderStroke(1.dp, extended.workAccent.copy(alpha = 0.3f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
+            // Backup Tip Card (only shown when automatic local backup is not actively protecting data)
+            if (!isAutoBackupActive) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = extended.workContainer.copy(alpha = 0.55f),
+                    border = BorderStroke(1.dp, extended.workAccent.copy(alpha = 0.3f)),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        .testTag("update_sheet_backup_tip_card")
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Save,
-                        contentDescription = null,
-                        tint = extended.workAccent,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            text = stringResource(R.string.update_backup_tip_title),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurface
+                        Icon(
+                            imageVector = Icons.Outlined.Save,
+                            contentDescription = null,
+                            tint = extended.workAccent,
+                            modifier = Modifier.size(20.dp)
                         )
-                        Text(
-                            text = stringResource(R.string.update_backup_tip_body),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    TextButton(
-                        onClick = onCreateBackupBeforeUpdate,
-                        enabled = status !is UpdateStatus.Downloading,
-                        modifier = Modifier.testTag("update_sheet_backup_button")
-                    ) {
-                        Text(stringResource(R.string.update_backup_tip_action))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.update_backup_tip_title),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = stringResource(R.string.update_backup_tip_body),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        TextButton(
+                            onClick = onCreateBackupBeforeUpdate,
+                            enabled = status !is UpdateStatus.Downloading,
+                            modifier = Modifier.testTag("update_sheet_backup_button")
+                        ) {
+                            Text(stringResource(R.string.update_backup_tip_action))
+                        }
                     }
                 }
             }
@@ -597,20 +602,41 @@ fun AppUpdatesSettingsCard(
     onOpenChangelogHistory: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val extended = LocalZeitKontoColors.current
-
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        AppUpdatesSettingsContent(
+            updateState = updateState,
+            onToggleAutoCheck = onToggleAutoCheck,
+            onCheckNow = onCheckNow,
+            onOpenAvailableUpdate = onOpenAvailableUpdate,
+            onOpenChangelogHistory = onOpenChangelogHistory,
+            showTitleRow = true,
+            modifier = Modifier.padding(18.dp)
+        )
+    }
+}
+
+@Composable
+fun AppUpdatesSettingsContent(
+    updateState: AppUpdateUiState,
+    onToggleAutoCheck: (Boolean) -> Unit,
+    onCheckNow: () -> Unit,
+    onOpenAvailableUpdate: () -> Unit,
+    onOpenChangelogHistory: () -> Unit,
+    showTitleRow: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val extended = LocalZeitKontoColors.current
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (showTitleRow) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -634,6 +660,7 @@ fun AppUpdatesSettingsCard(
                     )
                 }
             }
+        }
 
             Surface(
                 shape = MaterialTheme.shapes.small,
@@ -812,4 +839,3 @@ fun AppUpdatesSettingsCard(
             }
         }
     }
-}

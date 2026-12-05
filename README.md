@@ -15,7 +15,7 @@ Die jeweils neueste APK-Version steht auf der **[GitHub-Release-Seite (Latest)](
 ### Kurzanleitung
 1. Öffne die **[GitHub-Release-Seite](https://github.com/raphuchur/ZeitKonto/releases/latest)** und lade unter **Assets** die Datei `ZeitKonto-vX.Y.Z.apk` herunter.
 2. Tippe auf deinem Android-Gerät auf die heruntergeladene Datei und erlaube bei der Erstinstallation einmalig die Installation aus dieser Quelle.
-3. **Aktualisieren ohne Datenverlust:** **ZeitKonto** prüft auf Wunsch täglich beim App-Start oder manuell unter *Sicherung → App-Updates* auf neue Versionen, zeigt die Änderungen im Changelog an und lädt das Update direkt in der App herunter. Alternativ kann jede neue Version auch einfach über die bestehende App installiert werden – alle lokalen Arbeitszeiten und SD-Buchungen bleiben dabei erhalten.
+3. **Aktualisieren ohne Datenverlust:** **ZeitKonto** prüft auf Wunsch täglich beim App-Start oder manuell unter *Einstellungen → App-Updates* auf neue Versionen, zeigt die Änderungen im Changelog an und lädt das Update direkt in der App herunter. Alternativ kann jede neue Version auch einfach über die bestehende App installiert werden – alle lokalen Arbeitszeiten und SD-Buchungen bleiben dabei erhalten.
 
 ---
 

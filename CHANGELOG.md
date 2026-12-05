@@ -6,6 +6,12 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) 
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-05
+
+### Geändert
+- **Aufgeräumter Reiter „Einstellungen“:** Der vierte Navigationsreiter heißt nun *Einstellungen* (mit Zahnrad-Symbol) und bündelt *Datensicherung*, *Standardwerte & Darstellung* sowie *App-Updates & Changelog* übersichtlich in ausklappbaren Bereichen mit kompakter Statusvorschau.
+- **Kein überflüssiger Backup-Hinweis beim Update:** Ist das automatische lokale Backup aktiv und freigegeben, blendet der Update-Dialog den manuellen Backup-Tipp automatisch aus.
+
 ## [1.3.1] - 2026-12-05
 
 ### Hinzugefügt

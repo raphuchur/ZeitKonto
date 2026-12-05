@@ -117,6 +117,17 @@ class AppUpdateManager(
 
         val LOCAL_FALLBACK_CHANGELOG: List<ReleaseChangelogEntry> = listOf(
             ReleaseChangelogEntry(
+                versionName = "1.3.2",
+                tagName = "v1.3.2",
+                title = "ZeitKonto v1.3.2",
+                publishedDateFormatted = "05.12.2026",
+                releaseNotes = """
+                    ### Geändert
+                    - **Aufgeräumter Reiter „Einstellungen“:** Neuer Titel und ausklappbare Bereiche für Datensicherung, Standardwerte & Darstellung sowie App-Updates & Changelog mit direkter Statusvorschau.
+                    - **Intelligenter Backup-Hinweis beim Update:** Ist das automatische lokale Backup aktiv, wird die manuelle Backup-Aufforderung im Update-Dialog ausgeblendet.
+                """.trimIndent()
+            ),
+            ReleaseChangelogEntry(
                 versionName = "1.3.1",
                 tagName = "v1.3.1",
                 title = "ZeitKonto v1.3.1",

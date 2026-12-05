@@ -43,6 +43,9 @@ data class AutoBackupUiState(
 
     val isPermissionLost: Boolean
         get() = isConfigured && !hasFolderPermission
+
+    val isActivelyProtecting: Boolean
+        get() = enabled && isConfigured && hasFolderPermission
 }
 
 class AutoBackupViewModel(

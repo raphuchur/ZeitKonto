@@ -1,7 +1,16 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -11,15 +20,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -38,10 +54,21 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.R
@@ -49,8 +76,8 @@ import com.example.data.local.ThemeMode
 import com.example.ui.PendingImportPreview
 import com.example.ui.TimeTrackerUiState
 import com.example.ui.backup.AutoBackupUiState
-import com.example.ui.components.AppUpdatesSettingsCard
-import com.example.ui.components.AutoBackupSettingsCard
+import com.example.ui.components.AppUpdatesSettingsContent
+import com.example.ui.components.AutoBackupSettingsContent
 import com.example.ui.theme.LocalZeitKontoColors
 import com.example.ui.update.AppUpdateUiState
 import com.example.util.DateTimeUtils
@@ -82,10 +109,55 @@ fun BackupSettingsScreen(
 ) {
     val extended = LocalZeitKontoColors.current
 
+    var backupExpanded by rememberSaveable { mutableStateOf(false) }
+    var preferencesExpanded by rememberSaveable { mutableStateOf(false) }
+    var updatesExpanded by rememberSaveable { mutableStateOf(false) }
+
+    // Surface urgent states automatically so warnings or available updates are never missed
+    LaunchedEffect(autoBackupState.isPermissionLost) {
+        if (autoBackupState.isPermissionLost) {
+            backupExpanded = true
+        }
+    }
+    LaunchedEffect(updateState.activeRelease?.versionName) {
+        if (updateState.activeRelease != null) {
+            updatesExpanded = true
+        }
+    }
+
+    val themeLabel = when (uiState.themeMode) {
+        ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
+        ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+        ThemeMode.DARK -> stringResource(R.string.theme_dark)
+    }
+
+    val backupSubtitle = when {
+        autoBackupState.isPermissionLost ->
+            stringResource(R.string.settings_group_backup_subtitle_permission_lost)
+        autoBackupState.isActivelyProtecting ->
+            stringResource(R.string.settings_group_backup_subtitle_auto, autoBackupState.retainedBackupCount)
+        else ->
+            stringResource(R.string.settings_group_backup_subtitle_manual, uiState.allEntries.size)
+    }
+
+    val preferencesSubtitle = stringResource(
+        R.string.settings_group_preferences_subtitle,
+        DateTimeUtils.formatCompactHoursGerman(uiState.defaultSdMinutes),
+        uiState.defaultBreakMinutes,
+        themeLabel
+    )
+
+    val availableRelease = updateState.activeRelease
+    val updatesSubtitle = if (availableRelease != null) {
+        stringResource(R.string.settings_group_updates_subtitle_available, availableRelease.versionName)
+    } else {
+        stringResource(R.string.settings_group_updates_subtitle_installed, updateState.installedVersion)
+    }
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "privacy_banner") {
             Surface(
@@ -95,14 +167,15 @@ fun BackupSettingsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.CloudOff,
                         contentDescription = null,
-                        tint = extended.workAccent
+                        tint = extended.workAccent,
+                        modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = stringResource(R.string.backup_privacy_badge),
@@ -113,144 +186,166 @@ fun BackupSettingsScreen(
             }
         }
 
-        item(key = "auto_backup_card") {
-            AutoBackupSettingsCard(
-                state = autoBackupState,
-                onPickFolder = onPickAutoBackupFolder,
-                onToggleEnabled = onToggleAutoBackup,
-                onRunBackupNow = onRunAutoBackupNow,
-                onClearFolder = onClearAutoBackupFolder
-            )
-        }
-
-        item(key = "backup_card") {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        item(key = "section_backup") {
+            ExpandableSettingsSection(
+                title = stringResource(R.string.settings_group_backup_title),
+                subtitle = backupSubtitle,
+                icon = Icons.Outlined.Backup,
+                expanded = backupExpanded,
+                onToggle = { backupExpanded = !backupExpanded },
+                iconContainerColor = if (autoBackupState.isPermissionLost) {
+                    MaterialTheme.colorScheme.errorContainer
+                } else {
+                    MaterialTheme.colorScheme.primaryContainer
+                },
+                iconTint = if (autoBackupState.isPermissionLost) {
+                    MaterialTheme.colorScheme.onErrorContainer
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
+                subtitleColor = if (autoBackupState.isPermissionLost) {
+                    MaterialTheme.colorScheme.error
+                } else if (autoBackupState.isActivelyProtecting) {
+                    extended.workAccent
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                badgeText = if (autoBackupState.isActivelyProtecting) "Aktiv" else null,
+                badgeContainerColor = extended.workContainer,
+                badgeContentColor = extended.workAccent,
+                headerTestTag = "settings_section_backup_header"
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Text(
-                        text = stringResource(R.string.backup_section_title),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                    Text(
-                        text = stringResource(R.string.backup_section_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    AutoBackupSettingsContent(
+                        state = autoBackupState,
+                        onPickFolder = onPickAutoBackupFolder,
+                        onToggleEnabled = onToggleAutoBackup,
+                        onRunBackupNow = onRunAutoBackupNow,
+                        onClearFolder = onClearAutoBackupFolder
                     )
 
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                        modifier = Modifier.fillMaxWidth()
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = stringResource(R.string.backup_entry_count, uiState.allEntries.size),
-                                style = MaterialTheme.typography.labelLarge
+                                text = stringResource(R.string.backup_manual_subsection_title),
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Text(
-                                text = if (uiState.lastBackupMillis != null) {
-                                    stringResource(
-                                        R.string.backup_last_date,
-                                        DateTimeUtils.formatDateTimeGerman(uiState.lastBackupMillis)
-                                    )
-                                } else {
-                                    stringResource(R.string.backup_never)
-                                },
+                                text = stringResource(R.string.backup_section_desc),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                    }
 
-                    Button(
-                        onClick = onSaveBackupClick,
-                        enabled = !uiState.isExportBusy,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                            .testTag("backup_export_save_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Download,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.action_backup_save))
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = onShareBackupClick,
-                            enabled = !uiState.isExportBusy,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .testTag("backup_export_share_button")
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Share,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.action_backup_share))
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.backup_entry_count, uiState.allEntries.size),
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                                Text(
+                                    text = if (uiState.lastBackupMillis != null) {
+                                        stringResource(
+                                            R.string.backup_last_date,
+                                            DateTimeUtils.formatDateTimeGerman(uiState.lastBackupMillis)
+                                        )
+                                    } else {
+                                        stringResource(R.string.backup_never)
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
 
-                        OutlinedButton(
-                            onClick = onImportBackupClick,
+                        Button(
+                            onClick = onSaveBackupClick,
                             enabled = !uiState.isExportBusy,
                             modifier = Modifier
-                                .weight(1.25f)
+                                .fillMaxWidth()
                                 .height(48.dp)
-                                .testTag("backup_import_button")
+                                .testTag("backup_export_save_button")
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.UploadFile,
+                                imageVector = Icons.Outlined.Download,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Importieren")
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.action_backup_save))
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = onShareBackupClick,
+                                enabled = !uiState.isExportBusy,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("backup_export_share_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Share,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(stringResource(R.string.action_backup_share))
+                            }
+
+                            OutlinedButton(
+                                onClick = onImportBackupClick,
+                                enabled = !uiState.isExportBusy,
+                                modifier = Modifier
+                                    .weight(1.2f)
+                                    .height(48.dp)
+                                    .testTag("backup_import_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.UploadFile,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Importieren")
+                            }
                         }
                     }
                 }
             }
         }
 
-        item(key = "settings_card") {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        item(key = "section_preferences") {
+            ExpandableSettingsSection(
+                title = stringResource(R.string.settings_group_preferences_title),
+                subtitle = preferencesSubtitle,
+                icon = Icons.Outlined.Tune,
+                expanded = preferencesExpanded,
+                onToggle = { preferencesExpanded = !preferencesExpanded },
+                headerTestTag = "settings_section_preferences_header"
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(18.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Text(
-                        text = stringResource(R.string.settings_section_title),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = stringResource(R.string.settings_default_sd),
@@ -327,14 +422,32 @@ fun BackupSettingsScreen(
             }
         }
 
-        item(key = "app_updates_card") {
-            AppUpdatesSettingsCard(
-                updateState = updateState,
-                onToggleAutoCheck = onToggleAutoUpdateCheck,
-                onCheckNow = onCheckUpdatesNow,
-                onOpenAvailableUpdate = onOpenAvailableUpdate,
-                onOpenChangelogHistory = onOpenChangelogHistory
-            )
+        item(key = "section_updates") {
+            ExpandableSettingsSection(
+                title = stringResource(R.string.settings_group_updates_title),
+                subtitle = updatesSubtitle,
+                icon = Icons.Outlined.SystemUpdate,
+                expanded = updatesExpanded,
+                onToggle = { updatesExpanded = !updatesExpanded },
+                subtitleColor = if (availableRelease != null) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                badgeText = availableRelease?.let { "v${it.versionName}" },
+                badgeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                badgeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                headerTestTag = "settings_section_updates_header"
+            ) {
+                AppUpdatesSettingsContent(
+                    updateState = updateState,
+                    onToggleAutoCheck = onToggleAutoUpdateCheck,
+                    onCheckNow = onCheckUpdatesNow,
+                    onOpenAvailableUpdate = onOpenAvailableUpdate,
+                    onOpenChangelogHistory = onOpenChangelogHistory,
+                    showTitleRow = false
+                )
+            }
         }
 
         item(key = "about_card") {
@@ -356,9 +469,10 @@ fun BackupSettingsScreen(
                     Icon(
                         imageVector = Icons.Outlined.Info,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
                     )
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(
                             text = stringResource(R.string.about_section_title),
                             style = MaterialTheme.typography.titleSmall
@@ -385,6 +499,120 @@ fun BackupSettingsScreen(
             onReplace = onConfirmImportReplace,
             onDismiss = onDismissImportPreview
         )
+    }
+}
+
+@Composable
+private fun ExpandableSettingsSection(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    headerTestTag: String,
+    iconContainerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    iconTint: Color = MaterialTheme.colorScheme.primary,
+    subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    badgeText: String? = null,
+    badgeContainerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    badgeContentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    content: @Composable () -> Unit
+) {
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        label = "settings_chevron_rotation"
+    )
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 68.dp)
+                    .clickable(onClick = onToggle)
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                    .testTag(headerTestTag),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(iconContainerColor),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = subtitleColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                if (!badgeText.isNullOrBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = badgeContainerColor
+                    ) {
+                        Text(
+                            text = badgeText,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = badgeContentColor,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+
+                Icon(
+                    imageVector = Icons.Outlined.ExpandMore,
+                    contentDescription = title,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .size(22.dp)
+                        .rotate(chevronRotation)
+                )
+            }
+
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Box(modifier = Modifier.padding(16.dp)) {
+                        content()
+                    }
+                }
+            }
+        }
     }
 }
 

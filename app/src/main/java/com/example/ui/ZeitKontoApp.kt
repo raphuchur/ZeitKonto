@@ -18,12 +18,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -104,8 +104,8 @@ private enum class ZeitKontoTab(
     BACKUP(
         labelRes = R.string.nav_backup,
         titleRes = R.string.backup_title,
-        selectedIcon = Icons.Filled.Save,
-        unselectedIcon = Icons.Outlined.Save,
+        selectedIcon = Icons.Filled.Settings,
+        unselectedIcon = Icons.Outlined.Settings,
         tag = "nav_tab_backup"
     )
 }
@@ -519,6 +519,7 @@ fun ZeitKontoApp(
                 UpdateDetailsSheet(
                     updateState = updateState,
                     release = sheetRelease,
+                    isAutoBackupActive = autoBackupState.isActivelyProtecting,
                     onDismiss = { updateViewModel.closeUpdateSheet(context) },
                     onStartDownload = { updateViewModel.startDownloadAndInstall(context) },
                     onCancelDownload = { updateViewModel.cancelDownload(context) },

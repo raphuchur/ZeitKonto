@@ -50,8 +50,6 @@ fun AutoBackupSettingsCard(
     onClearFolder: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val policy = AutoBackupManager.DEFAULT_RETENTION_POLICY
-
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -60,54 +58,68 @@ fun AutoBackupSettingsCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Backup,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = stringResource(R.string.auto_backup_title),
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.auto_backup_subtitle_gfs,
-                                policy.recentCount,
-                                policy.dailyCount,
-                                policy.weeklyCount,
-                                policy.monthlyCount
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+        AutoBackupSettingsContent(
+            state = state,
+            onPickFolder = onPickFolder,
+            onToggleEnabled = onToggleEnabled,
+            onRunBackupNow = onRunBackupNow,
+            onClearFolder = onClearFolder,
+            modifier = Modifier.padding(18.dp)
+        )
+    }
+}
 
-                if (state.isConfigured) {
-                    Switch(
-                        checked = state.enabled,
-                        onCheckedChange = onToggleEnabled,
-                        modifier = Modifier.testTag("auto_backup_toggle_switch")
-                    )
-                }
+@Composable
+fun AutoBackupSettingsContent(
+    state: AutoBackupUiState,
+    onPickFolder: () -> Unit,
+    onToggleEnabled: (Boolean) -> Unit,
+    onRunBackupNow: () -> Unit,
+    onClearFolder: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val policy = AutoBackupManager.DEFAULT_RETENTION_POLICY
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("auto_backup_content"),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.auto_backup_title),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = stringResource(
+                        R.string.auto_backup_subtitle_gfs,
+                        policy.recentCount,
+                        policy.dailyCount,
+                        policy.weeklyCount,
+                        policy.monthlyCount
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
+
+            if (state.isConfigured) {
+                Switch(
+                    checked = state.enabled,
+                    onCheckedChange = onToggleEnabled,
+                    modifier = Modifier.testTag("auto_backup_toggle_switch")
+                )
+            }
+        }
 
             if (!state.isConfigured) {
                 Text(
@@ -351,4 +363,3 @@ fun AutoBackupSettingsCard(
             }
         }
     }
-}

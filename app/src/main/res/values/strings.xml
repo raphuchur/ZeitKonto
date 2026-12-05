@@ -6,7 +6,7 @@
     <string name="nav_clock">Stempeln</string>
     <string name="nav_history">Verlauf</string>
     <string name="nav_month">Monat</string>
-    <string name="nav_backup">Sicherung</string>
+    <string name="nav_backup">Einstellungen</string>
 
     <!-- Cockpit / Stempeln -->
     <string name="balance_label">Aktuelles Zusatzzeit-Guthaben</string>
@@ -91,8 +91,18 @@
     <string name="pdf_export_error">PDF-Export fehlgeschlagen: %1$s</string>
 
     <!-- Backup & Settings -->
-    <string name="backup_title">Datensicherung &amp; Einstellungen</string>
+    <string name="backup_title">Einstellungen</string>
     <string name="backup_privacy_badge">100 % lokal – keine Cloud, kein Login</string>
+    <string name="settings_group_backup_title">Datensicherung</string>
+    <string name="settings_group_backup_subtitle_auto">Auto-Backup aktiv · %1$d Kopien (GFS)</string>
+    <string name="settings_group_backup_subtitle_manual">Manuell · %1$d lokale Einträge</string>
+    <string name="settings_group_backup_subtitle_permission_lost">Ordnerzugriff abgelaufen</string>
+    <string name="settings_group_preferences_title">Standardwerte &amp; Darstellung</string>
+    <string name="settings_group_preferences_subtitle">SD %1$s · Pause %2$d Min. · %3$s</string>
+    <string name="settings_group_updates_title">App-Updates &amp; Changelog</string>
+    <string name="settings_group_updates_subtitle_installed">Version v%1$s · GitHub Releases</string>
+    <string name="settings_group_updates_subtitle_available">Update v%1$s verfügbar</string>
+    <string name="backup_manual_subsection_title">Manuelles Backup &amp; Gerätewechsel</string>
     <string name="backup_section_title">Datensicherung &amp; Gerätewechsel</string>
     <string name="backup_section_desc">Exportiere alle Zeiteinträge, SD-Buchungen und Einstellungen als JSON-Datei, um sie zu sichern oder auf ein neues Gerät zu übertragen.</string>
     <string name="backup_last_date">Letzte Sicherung: %1$s</string>
