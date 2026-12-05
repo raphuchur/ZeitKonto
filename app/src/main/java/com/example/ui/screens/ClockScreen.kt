@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
@@ -132,9 +133,16 @@ fun ClockScreen(
             }
         }
 
+        val fullSdWorkDays = DateTimeUtils.fullSdWorkDays(
+            balanceMinutes = uiState.totalBalanceMinutes,
+            sdDayMinutes = uiState.defaultSdMinutes
+        )
+
         item(key = "hero_balance") {
             BalanceHeroCard(
                 totalBalanceMinutes = uiState.totalBalanceMinutes,
+                fullSdWorkDays = fullSdWorkDays,
+                defaultSdMinutes = uiState.defaultSdMinutes,
                 currentMonthNetMinutes = uiState.currentMonthNetMinutes,
                 totalEntriesCount = uiState.allEntries.size
             )
@@ -153,6 +161,7 @@ fun ClockScreen(
         item(key = "quick_actions") {
             QuickActionsRow(
                 defaultSdMinutes = uiState.defaultSdMinutes,
+                hasAvailableSdDay = fullSdWorkDays > 0,
                 onOpenManualEntry = onOpenManualEntry,
                 onOpenSdBooking = onOpenSdBooking
             )
@@ -302,6 +311,8 @@ private fun PendingAutoClockOutBanner(
 @Composable
 private fun BalanceHeroCard(
     totalBalanceMinutes: Int,
+    fullSdWorkDays: Int,
+    defaultSdMinutes: Int,
     currentMonthNetMinutes: Int,
     totalEntriesCount: Int
 ) {
@@ -356,6 +367,39 @@ private fun BalanceHeroCard(
                 color = extended.heroOnSurface,
                 modifier = Modifier.testTag("total_balance_value")
             )
+
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = extended.heroOnSurface.copy(alpha = 0.14f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("total_balance_work_days")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.balance_full_work_days_label,
+                            DateTimeUtils.formatCompactHoursGerman(defaultSdMinutes)
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = extended.heroMuted
+                    )
+                    Text(
+                        text = DateTimeUtils.formatFullWorkDaysGerman(fullSdWorkDays),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = extended.heroOnSurface
+                    )
+                }
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -587,10 +631,52 @@ private fun LiveClockCard(
 @Composable
 private fun QuickActionsRow(
     defaultSdMinutes: Int,
+    hasAvailableSdDay: Boolean,
     onOpenManualEntry: () -> Unit,
     onOpenSdBooking: () -> Unit
 ) {
     val extended = LocalZeitKontoColors.current
+
+    val sdContainerColor by animateColorAsState(
+        targetValue = if (hasAvailableSdDay) {
+            extended.sdContainer.copy(alpha = 0.55f)
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        label = "sd_card_container"
+    )
+    val sdBorderColor by animateColorAsState(
+        targetValue = if (hasAvailableSdDay) {
+            extended.sdAccent.copy(alpha = 0.35f)
+        } else {
+            MaterialTheme.colorScheme.outlineVariant
+        },
+        label = "sd_card_border"
+    )
+    val sdIconContainerColor by animateColorAsState(
+        targetValue = if (hasAvailableSdDay) {
+            extended.sdContainer
+        } else {
+            MaterialTheme.colorScheme.primaryContainer
+        },
+        label = "sd_icon_container"
+    )
+    val sdIconTint by animateColorAsState(
+        targetValue = if (hasAvailableSdDay) {
+            extended.sdAccent
+        } else {
+            MaterialTheme.colorScheme.primary
+        },
+        label = "sd_icon_tint"
+    )
+    val sdSubtitleColor by animateColorAsState(
+        targetValue = if (hasAvailableSdDay) {
+            extended.sdAccent
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        label = "sd_subtitle_color"
+    )
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -643,8 +729,8 @@ private fun QuickActionsRow(
                 .weight(1f)
                 .testTag("quick_sd_booking_card"),
             shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(containerColor = extended.sdContainer.copy(alpha = 0.55f)),
-            border = BorderStroke(1.dp, extended.sdAccent.copy(alpha = 0.35f))
+            colors = CardDefaults.cardColors(containerColor = sdContainerColor),
+            border = BorderStroke(1.dp, sdBorderColor)
         ) {
             Column(
                 modifier = Modifier
@@ -656,13 +742,13 @@ private fun QuickActionsRow(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(extended.sdContainer),
+                        .background(sdIconContainerColor),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.EventBusy,
                         contentDescription = stringResource(R.string.quick_sd_title),
-                        tint = extended.sdAccent
+                        tint = sdIconTint
                     )
                 }
                 Text(
@@ -676,7 +762,7 @@ private fun QuickActionsRow(
                         DateTimeUtils.formatCompactHoursGerman(defaultSdMinutes)
                     ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = extended.sdAccent
+                    color = sdSubtitleColor
                 )
             }
         }

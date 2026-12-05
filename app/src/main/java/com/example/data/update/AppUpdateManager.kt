@@ -123,6 +123,27 @@ class AppUpdateManager(
 
         val LOCAL_FALLBACK_CHANGELOG: List<ReleaseChangelogEntry> = listOf(
             ReleaseChangelogEntry(
+                versionName = "2.4.0",
+                tagName = "v2.4.0",
+                title = "ZeitKonto v2.4.0",
+                publishedDateFormatted = "05.12.2026",
+                releaseNotes = """
+                    ### Geändert
+                    - **Release v2.4.0:** Enthält das automatische Ausstempeln nach 10:45 Std. mit Abfrage zur tatsächlichen Arbeitszeit, das einstellbare Update-Prüfintervall, volle Arbeitstage im Zusatzzeit-Guthaben sowie die dynamische Amber-Hervorhebung für *SD buchen*.
+                """.trimIndent()
+            ),
+            ReleaseChangelogEntry(
+                versionName = "2.3.1",
+                tagName = "v2.3.1",
+                title = "ZeitKonto v2.3.1",
+                publishedDateFormatted = "05.12.2026",
+                releaseNotes = """
+                    ### Geändert
+                    - **Volle Arbeitstage im Zusatzzeit-Guthaben:** Zeigt zusätzlich die vollen Arbeitstage passend zur eingestellten SD-Zeit an (z. B. 7,5 h SD → 6 h = 0 Tage, 9 h = 1 Tag).
+                    - **Dynamische Hervorhebung für „SD buchen“:** Nutzt dieselbe Farbe wie *Manuell erfassen* und wechselt erst auf Amber, sobald mehr als 0 volle Arbeitstage Zusatzzeit-Guthaben vorhanden sind.
+                """.trimIndent()
+            ),
+            ReleaseChangelogEntry(
                 versionName = "2.3.0",
                 tagName = "v2.3.0",
                 title = "ZeitKonto v2.3.0",

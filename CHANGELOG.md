@@ -6,6 +6,17 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) 
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-05
+
+### Geändert
+- **Release v2.4.0:** Enthält das automatische Ausstempeln nach 10:45 Std. inkl. Abfrage zur tatsächlichen Arbeitszeit, die konfigurierbare Update-Abfragehäufigkeit (Standard 24 Std., z. B. auch 5 Min.), die Anzeige voller Arbeitstage im Zusatzzeit-Guthaben sowie die dynamische Amber-Hervorhebung für *SD buchen* ab 1 vollem Arbeitstag.
+
+## [2.3.1] - 2026-12-05
+
+### Geändert
+- **Volle Arbeitstage im Zusatzzeit-Guthaben:** Die Guthaben-Karte zeigt nun zusätzlich die vollen Arbeitstage entsprechend der eingestellten SD-Zeit an (z. B. bei 7,5 h SD: 6 h → `0 Tage`, 9 h → `1 Tag`).
+- **Kontextabhängige Farbe für „SD buchen“:** Die Karte *SD buchen* nutzt standardmäßig dieselbe Farbgebung wie *Manuell erfassen* und hebt sich erst dann in Amber hervor, wenn mindestens 1 voller Arbeitstag Zusatzzeit-Guthaben vorhanden ist.
+
 ## [2.3.0] - 2026-12-05
 
 ### Hinzugefügt

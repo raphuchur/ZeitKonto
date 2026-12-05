@@ -245,4 +245,23 @@ class ZeitKontoCoreUnitTest {
         assertEquals(0L, com.example.util.AutoClockOutPolicy.remainingMillis(startedAt, exactLimit))
         assertTrue(com.example.util.AutoClockOutPolicy.isExpired(startedAt, oneHourPast))
     }
+
+    @Test
+    fun fullSdWorkDays_computesWholeDaysAndFormatsGermanSingularPlural() {
+        // 7,5 h SD (450 Min.)
+        assertEquals(0, DateTimeUtils.fullSdWorkDays(balanceMinutes = -120, sdDayMinutes = 450))
+        assertEquals(0, DateTimeUtils.fullSdWorkDays(balanceMinutes = 0, sdDayMinutes = 450))
+        assertEquals(0, DateTimeUtils.fullSdWorkDays(balanceMinutes = 360, sdDayMinutes = 450)) // 6 h -> 0 Tage
+        assertEquals(1, DateTimeUtils.fullSdWorkDays(balanceMinutes = 450, sdDayMinutes = 450)) // 7,5 h -> 1 Tag
+        assertEquals(1, DateTimeUtils.fullSdWorkDays(balanceMinutes = 540, sdDayMinutes = 450)) // 9 h -> 1 Tag
+        assertEquals(2, DateTimeUtils.fullSdWorkDays(balanceMinutes = 900, sdDayMinutes = 450)) // 15 h -> 2 Tage
+
+        // 8,0 h SD (480 Min.)
+        assertEquals(0, DateTimeUtils.fullSdWorkDays(balanceMinutes = 450, sdDayMinutes = 480))
+        assertEquals(1, DateTimeUtils.fullSdWorkDays(balanceMinutes = 480, sdDayMinutes = 480))
+
+        assertEquals("0 Tage", DateTimeUtils.formatFullWorkDaysGerman(0))
+        assertEquals("1 Tag", DateTimeUtils.formatFullWorkDaysGerman(1))
+        assertEquals("2 Tage", DateTimeUtils.formatFullWorkDaysGerman(2))
+    }
 }

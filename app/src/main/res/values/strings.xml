@@ -10,6 +10,7 @@
 
     <!-- Cockpit / Stempeln -->
     <string name="balance_label">Aktuelles Zusatzzeit-Guthaben</string>
+    <string name="balance_full_work_days_label">Volle Arbeitstage (à %1$s)</string>
     <string name="month_balance_short">Monatssaldo</string>
     <string name="total_entries_short">Buchungen</string>
     <string name="status_active">Stempeluhr läuft</string>

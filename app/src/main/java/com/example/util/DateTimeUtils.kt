@@ -199,4 +199,17 @@ object DateTimeUtils {
             String.format(Locale.GERMANY, "%.2f h", absMinutes / 60.0)
         }
     }
+
+    /**
+     * Calculates full workdays equivalent to the configured SD day length (e.g. 7.5 h SD: 6 h -> 0, 9 h -> 1).
+     */
+    fun fullSdWorkDays(balanceMinutes: Int, sdDayMinutes: Int): Int {
+        if (balanceMinutes <= 0 || sdDayMinutes <= 0) return 0
+        return balanceMinutes / sdDayMinutes
+    }
+
+    fun formatFullWorkDaysGerman(days: Int): String {
+        val safe = days.coerceAtLeast(0)
+        return if (safe == 1) "1 Tag" else "$safe Tage"
+    }
 }
