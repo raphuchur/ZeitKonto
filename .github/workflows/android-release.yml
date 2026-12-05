@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -96,7 +96,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          trap 'rm -f my-upload-key.jks' EXIT
+          trap 'rm -f my-upload-key.jks my-upload-key.decoded' EXIT
 
           if [ -z "${KEYSTORE_BASE64:-}" ] || [ -z "${KEYSTORE_PASSWORD:-}" ]; then
             echo "Signing secrets not configured; skipping signed Release APK build."
@@ -104,15 +104,78 @@ jobs:
             exit 0
           fi
 
-          export STORE_PASSWORD="${KEYSTORE_PASSWORD}"
-          export KEY_PASSWORD="${KEY_PASSWORD:-$STORE_PASSWORD}"
+          decode_b64() {
+            printf '%s\n' "$1" | grep -v '^-----' | tr -d '[:space:]' | base64 -d
+          }
 
-          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > my-upload-key.jks
+          if ! decode_b64 "$KEYSTORE_BASE64" > my-upload-key.jks; then
+            echo "::error::Failed to base64-decode KEYSTORE_BASE64. Ensure it contains valid Base64 of your .jks/.keystore file."
+            exit 1
+          fi
+
+          KS_BYTES="$(wc -c < my-upload-key.jks)"
+          KS_FILE_TYPE="$(file -b my-upload-key.jks 2>/dev/null || echo unknown)"
+          echo "Decoded keystore: ${KS_BYTES} bytes (type: ${KS_FILE_TYPE})"
+
+          try_keytool_list() {
+            local ks="$1"
+            local pass="$2"
+            keytool -list -v -J-Duser.language=en -keystore "$ks" -storepass "$pass" 2>&1
+          }
+
+          RAW_STORE_PASS="${KEYSTORE_PASSWORD}"
+          TRIM_STORE_PASS="$(printf '%s' "${KEYSTORE_PASSWORD}" | tr -d '\r\n')"
+          RAW_KEY_PASS="${KEY_PASSWORD:-$RAW_STORE_PASS}"
+          TRIM_KEY_PASS="$(printf '%s' "${RAW_KEY_PASS}" | tr -d '\r\n')"
+
+          STORE_PASSWORD="$RAW_STORE_PASS"
+          KEY_PASSWORD="$RAW_KEY_PASS"
+          KEYTOOL_OUT=""
+          KEYTOOL_OK=false
+
+          # Try opening keystore directly; if format is invalid and decoded file is text/PEM/base64, try one extra base64 decode layer
+          if KEYTOOL_OUT="$(try_keytool_list my-upload-key.jks "$STORE_PASSWORD")"; then
+            KEYTOOL_OK=true
+          elif printf '%s' "$KEYTOOL_OUT" | grep -qiE 'Invalid keystore format|Unrecognized keystore format'; then
+            if grep -v '^-----' my-upload-key.jks | tr -d '[:space:]' | base64 -d > my-upload-key.decoded 2>/dev/null && [ -s my-upload-key.decoded ]; then
+              if KEYTOOL_OUT_2="$(try_keytool_list my-upload-key.decoded "$STORE_PASSWORD")"; then
+                mv my-upload-key.decoded my-upload-key.jks
+                KEYTOOL_OUT="$KEYTOOL_OUT_2"
+                KEYTOOL_OK=true
+                echo "Detected double-encoded Base64 / PEM-wrapped keystore and decoded inner keystore."
+              fi
+            fi
+          fi
+
+          # Try CR/LF-trimmed store password or fallback to KEY_PASSWORD if keystore open still failed
+          if [ "$KEYTOOL_OK" != "true" ] && [ "$TRIM_STORE_PASS" != "$STORE_PASSWORD" ]; then
+            if KEYTOOL_OUT_2="$(try_keytool_list my-upload-key.jks "$TRIM_STORE_PASS")"; then
+              STORE_PASSWORD="$TRIM_STORE_PASS"
+              KEYTOOL_OUT="$KEYTOOL_OUT_2"
+              KEYTOOL_OK=true
+            fi
+          fi
+
+          if [ "$KEYTOOL_OK" != "true" ] && [ -n "$TRIM_KEY_PASS" ] && [ "$TRIM_KEY_PASS" != "$STORE_PASSWORD" ]; then
+            if KEYTOOL_OUT_2="$(try_keytool_list my-upload-key.jks "$TRIM_KEY_PASS")"; then
+              STORE_PASSWORD="$TRIM_KEY_PASS"
+              KEYTOOL_OUT="$KEYTOOL_OUT_2"
+              KEYTOOL_OK=true
+              echo "Opened keystore using KEY_PASSWORD."
+            fi
+          fi
+
+          if [ "$KEYTOOL_OK" != "true" ]; then
+            ERR_SUMMARY="$(printf '%s\n' "$KEYTOOL_OUT" | grep -iE 'keytool error|exception|incorrect|invalid|unrecognized|tampered' | head -n 5 || true)"
+            if [ -z "$ERR_SUMMARY" ]; then
+              ERR_SUMMARY="$(printf '%s\n' "$KEYTOOL_OUT" | head -n 5)"
+            fi
+            echo "::error::Could not open keystore (${KS_BYTES} bytes, ${KS_FILE_TYPE}): ${ERR_SUMMARY}"
+            exit 1
+          fi
 
           mapfile -t PRIVATE_ALIASES < <(
-            keytool -list -v -J-Duser.language=en \
-              -keystore my-upload-key.jks \
-              -storepass "$STORE_PASSWORD" 2>/dev/null \
+            printf '%s\n' "$KEYTOOL_OUT" \
             | awk '
                 /^Alias name: / { alias = substr($0, 13) }
                 /^Entry type: PrivateKeyEntry/ { if (alias != "") print alias; alias = "" }
@@ -120,7 +183,8 @@ jobs:
           )
 
           if [ "${#PRIVATE_ALIASES[@]}" -eq 0 ]; then
-            echo "::error::No PrivateKeyEntry found in keystore. Check KEYSTORE_BASE64 and KEYSTORE_PASSWORD."
+            FOUND_TYPES="$(printf '%s\n' "$KEYTOOL_OUT" | grep -E '^(Keystore type:|Your keystore contains|Entry type:)' | tr '\n' '; ' || true)"
+            echo "::error::Keystore opened, but no PrivateKeyEntry found. Details: ${FOUND_TYPES}"
             exit 1
           fi
 
@@ -163,14 +227,31 @@ jobs:
           fi
 
           if [ "${RESOLVED_ALIAS,,}" != "upload" ]; then
-            keytool -changealias \
+            if ! keytool -changealias \
               -keystore my-upload-key.jks \
               -storepass "$STORE_PASSWORD" \
               -alias "$RESOLVED_ALIAS" \
               -keypass "$KEY_PASSWORD" \
-              -destalias upload
+              -destalias upload 2>/dev/null; then
+              if [ "$TRIM_KEY_PASS" != "$KEY_PASSWORD" ] && keytool -changealias \
+                -keystore my-upload-key.jks \
+                -storepass "$STORE_PASSWORD" \
+                -alias "$RESOLVED_ALIAS" \
+                -keypass "$TRIM_KEY_PASS" \
+                -destalias upload 2>/dev/null; then
+                KEY_PASSWORD="$TRIM_KEY_PASS"
+              elif keytool -changealias \
+                -keystore my-upload-key.jks \
+                -storepass "$STORE_PASSWORD" \
+                -alias "$RESOLVED_ALIAS" \
+                -keypass "$STORE_PASSWORD" \
+                -destalias upload; then
+                KEY_PASSWORD="$STORE_PASSWORD"
+              fi
+            fi
           fi
 
+          export STORE_PASSWORD KEY_PASSWORD
           gradle :app:assembleRelease \
             -PversionName="${{ steps.version.outputs.version_name }}" \
             -PversionCode="${{ steps.version.outputs.version_code }}"
