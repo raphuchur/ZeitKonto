@@ -264,4 +264,30 @@ class ZeitKontoCoreUnitTest {
         assertEquals("1 Tag", DateTimeUtils.formatFullWorkDaysGerman(1))
         assertEquals("2 Tage", DateTimeUtils.formatFullWorkDaysGerman(2))
     }
+
+    @Test
+    fun sdBookingNegativeBalanceCheck_detectsInsufficientBalanceAccurately() {
+        // New booking: 10 h balance - 7.5 h SD = +2.5 h -> OK
+        assertEquals(150, DateTimeUtils.balanceAfterSdBooking(600, 450))
+        assertFalse(DateTimeUtils.willSdBookingCauseNegativeBalance(600, 450))
+
+        // Exact balance: 7.5 h balance - 7.5 h SD = 0 -> OK (not negative)
+        assertEquals(0, DateTimeUtils.balanceAfterSdBooking(450, 450))
+        assertFalse(DateTimeUtils.willSdBookingCauseNegativeBalance(450, 450))
+
+        // Insufficient balance: 6 h balance - 7.5 h SD = -1.5 h -> triggers warning
+        assertEquals(-90, DateTimeUtils.balanceAfterSdBooking(360, 450))
+        assertTrue(DateTimeUtils.willSdBookingCauseNegativeBalance(360, 450))
+
+        // Already negative balance -> triggers warning
+        assertEquals(-510, DateTimeUtils.balanceAfterSdBooking(-60, 450))
+        assertTrue(DateTimeUtils.willSdBookingCauseNegativeBalance(-60, 450))
+
+        // Editing existing -450 min SD entry: total balance +100 (pre-SD +550)
+        assertEquals(70, DateTimeUtils.balanceAfterSdBooking(100, 480, existingEntrySignedMinutes = -450))
+        assertFalse(DateTimeUtils.willSdBookingCauseNegativeBalance(100, 480, existingEntrySignedMinutes = -450))
+
+        assertEquals(-50, DateTimeUtils.balanceAfterSdBooking(100, 600, existingEntrySignedMinutes = -450))
+        assertTrue(DateTimeUtils.willSdBookingCauseNegativeBalance(100, 600, existingEntrySignedMinutes = -450))
+    }
 }

@@ -123,6 +123,16 @@ class AppUpdateManager(
 
         val LOCAL_FALLBACK_CHANGELOG: List<ReleaseChangelogEntry> = listOf(
             ReleaseChangelogEntry(
+                versionName = "2.6.0",
+                tagName = "v2.6.0",
+                title = "ZeitKonto v2.6.0",
+                publishedDateFormatted = "12.12.2026",
+                releaseNotes = """
+                    ### Hinzugefügt
+                    - **Sicherheitsabfrage bei negativem SD-Guthaben:** Reicht das Zeitguthaben für eine SD-Buchung nicht aus, erscheint vor dem Abbuchen eine Bestätigungsabfrage mit Hinweis, dass das Konto dadurch in negative Stunden gerät.
+                """.trimIndent()
+            ),
+            ReleaseChangelogEntry(
                 versionName = "2.5.0",
                 tagName = "v2.5.0",
                 title = "ZeitKonto v2.5.0",

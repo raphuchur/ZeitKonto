@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.TimerOff
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -836,15 +837,17 @@ fun SdBookingSheet(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showNegativeBalanceConfirm by remember { mutableStateOf(false) }
 
     val durationMinutes = ((hoursText.toIntOrNull() ?: 0).coerceAtLeast(0) * 60) +
         (minutesText.toIntOrNull() ?: 0).coerceIn(0, 59)
 
-    val adjustedBalance = if (existingEntry != null) {
-        currentTotalBalanceMinutes - existingEntry.signedMinutes - durationMinutes
-    } else {
-        currentTotalBalanceMinutes - durationMinutes
-    }
+    val adjustedBalance = DateTimeUtils.balanceAfterSdBooking(
+        currentTotalBalanceMinutes = currentTotalBalanceMinutes,
+        sdDurationMinutes = durationMinutes,
+        existingEntrySignedMinutes = existingEntry?.signedMinutes ?: 0
+    )
+    val willBeNegative = adjustedBalance < 0
 
     val extended = LocalZeitKontoColors.current
 
@@ -966,8 +969,8 @@ fun SdBookingSheet(
                 subValue = "${stringResource(R.string.preview_new_balance)}: ${
                     DateTimeUtils.formatSignedHoursMinutes(adjustedBalance)
                 }",
-                accentColor = extended.sdAccent,
-                containerColor = extended.sdContainer
+                accentColor = if (willBeNegative) MaterialTheme.colorScheme.error else extended.sdAccent,
+                containerColor = if (willBeNegative) MaterialTheme.colorScheme.errorContainer else extended.sdContainer
             )
 
             errorMessage?.let { msg ->
@@ -995,6 +998,8 @@ fun SdBookingSheet(
                     onClick = {
                         if (durationMinutes <= 0) {
                             errorMessage = "Bitte eine Dauer größer als 0 Minuten angeben."
+                        } else if (willBeNegative) {
+                            showNegativeBalanceConfirm = true
                         } else {
                             onSave(dateEpochDay, durationMinutes, note)
                         }
@@ -1037,6 +1042,19 @@ fun SdBookingSheet(
             onConfirm = {
                 showDeleteConfirm = false
                 onDelete(existingEntry.id)
+            }
+        )
+    }
+
+    if (showNegativeBalanceConfirm) {
+        NegativeBalanceSdConfirmDialog(
+            deductionMinutes = durationMinutes,
+            resultingBalanceMinutes = adjustedBalance,
+            isEditing = existingEntry != null,
+            onDismiss = { showNegativeBalanceConfirm = false },
+            onConfirm = {
+                showNegativeBalanceConfirm = false
+                onSave(dateEpochDay, durationMinutes, note)
             }
         )
     }
@@ -1275,6 +1293,61 @@ private fun DeleteConfirmationDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun NegativeBalanceSdConfirmDialog(
+    deductionMinutes: Int,
+    resultingBalanceMinutes: Int,
+    isEditing: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = Icons.Outlined.WarningAmber,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error
+            )
+        },
+        title = {
+            Text(stringResource(R.string.sd_negative_balance_confirm_title))
+        },
+        text = {
+            Text(
+                text = stringResource(
+                    R.string.sd_negative_balance_confirm_message,
+                    DateTimeUtils.formatSignedHoursMinutes(-deductionMinutes),
+                    DateTimeUtils.formatSignedHoursMinutes(resultingBalanceMinutes)
+                )
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                modifier = Modifier.testTag("sd_negative_confirm_button")
+            ) {
+                Text(
+                    if (isEditing) {
+                        stringResource(R.string.action_save_anyway)
+                    } else {
+                        stringResource(R.string.action_book_sd_anyway)
+                    }
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("sd_negative_cancel_button")
+            ) {
                 Text(stringResource(R.string.action_cancel))
             }
         }

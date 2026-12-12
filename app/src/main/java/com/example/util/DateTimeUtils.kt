@@ -212,4 +212,20 @@ object DateTimeUtils {
         val safe = days.coerceAtLeast(0)
         return if (safe == 1) "1 Tag" else "$safe Tage"
     }
+
+    fun balanceAfterSdBooking(
+        currentTotalBalanceMinutes: Int,
+        sdDurationMinutes: Int,
+        existingEntrySignedMinutes: Int = 0
+    ): Int = currentTotalBalanceMinutes - existingEntrySignedMinutes - sdDurationMinutes
+
+    fun willSdBookingCauseNegativeBalance(
+        currentTotalBalanceMinutes: Int,
+        sdDurationMinutes: Int,
+        existingEntrySignedMinutes: Int = 0
+    ): Boolean = balanceAfterSdBooking(
+        currentTotalBalanceMinutes = currentTotalBalanceMinutes,
+        sdDurationMinutes = sdDurationMinutes,
+        existingEntrySignedMinutes = existingEntrySignedMinutes
+    ) < 0
 }

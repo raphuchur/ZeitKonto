@@ -66,10 +66,14 @@
     <string name="preview_new_balance">Neues Guthaben danach</string>
     <string name="action_save">Speichern</string>
     <string name="action_book_sd">SD abbuchen</string>
+    <string name="action_book_sd_anyway">Trotzdem buchen</string>
+    <string name="action_save_anyway">Trotzdem speichern</string>
     <string name="action_cancel">Abbrechen</string>
     <string name="action_delete">Löschen</string>
     <string name="delete_confirm_title">Buchung löschen?</string>
     <string name="delete_confirm_message">Dieser Eintrag wird dauerhaft aus deinem lokalen Zeitkonto entfernt.</string>
+    <string name="sd_negative_balance_confirm_title">Nicht genug Zeitguthaben</string>
+    <string name="sd_negative_balance_confirm_message">Dein Zeitguthaben reicht für diese SD-Buchung (%1$s) nicht aus. Mit dieser Buchung kommst du in negative Stunden (neues Guthaben: %2$s).\n\nBist du sicher, dass du trotzdem fortfahren möchtest?</string>
     <string name="discard_session_title">Laufende Stempeluhr verwerfen?</string>
     <string name="discard_session_message">Die aktuell laufende Erfassung wird beendet, ohne einen Zeiteintrag zu speichern.</string>
 

@@ -6,6 +6,11 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) 
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-12
+
+### Hinzugefügt
+- **Sicherheitsabfrage bei negativem SD-Guthaben:** Reicht das aktuelle Zeitguthaben für eine SD-Buchung nicht aus, fragt ZeitKonto vor dem Abbuchen (und beim Bearbeiten) nach, ob du wirklich fortfahren möchtest – inklusive direktem Hinweis auf das resultierende negative Guthaben.
+
 ## [2.5.0] - 2026-12-05
 
 ### Hinzugefügt
